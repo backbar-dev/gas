@@ -285,7 +285,7 @@ func packFontFile(family string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("Label has no font file for %q", family)
+	return "", fmt.Errorf("the Label module has no font file for %q", family)
 }
 
 // packLicence is the licence file that sits beside a pack font.
