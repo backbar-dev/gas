@@ -226,7 +226,8 @@ perl -0pi -e '
   s{Starter app}{$ENV{TITLE}}g;
   s{^subdomain: starter$}{subdomain: $ENV{SUBDOMAIN}}m;
   s{^data_class: none$}{data_class: $ENV{DATA_CLASS}}m;
-  s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g;
+  # The handover validator and its test need the literal template image.
+  s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g unless $ARGV =~ m{^\./cmd/handover/};
 ' "${files[@]}"
 # Your details in the design docs and the brand.
 perl -pi -e 's{^contact: Your name$}{contact: $ENV{CONTACT}}; s{^decided-by: Your name$}{decided-by: $ENV{CONTACT}}' design-docs/_index.md
