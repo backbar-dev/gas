@@ -1,4 +1,4 @@
-.PHONY: run test lint ci perf estate estate-fit doctor seed pack generate check-generated build image image-access vendor-check standalone
+.PHONY: run test lint ci perf estate estate-fit doctor seed pack generate check-generated build image image-access vendor-check standalone handover handover-check
 
 KIT := github.com/backbar-dev/circuit
 # The kit's version from go.mod, so the checker matches the library.
@@ -111,3 +111,16 @@ standalone:
 # A private image needs the server signed in first (docs/DEPLOYING.md).
 image-access:
 	scripts/image-access.sh
+
+# Write handover.json, the file the platform owner gives to register-app.py
+# (docs/DEPLOYING.md): the image pinned by digest, the declaration, the server
+# bundle, the setting names and the answers in handover.answers.yaml. It asks
+# GHCR for the digest of ghcr.io/<owner>/<repo>:main; set
+# IMAGE_DIGEST=sha256:<digest> to give it instead. It holds no secret.
+handover:
+	scripts/handover.sh
+
+# Check that handover.json comes out in the form Machine's register-app.py
+# accepts, using a fixture digest and a pinned Machine release.
+handover-check:
+	scripts/handover-check.sh

@@ -39,6 +39,9 @@ step "Tests with the race detector"
 go vet ./...
 PERF_HARNESS=1 go test -tags kittest -race -count=1 ./...
 
+step "The handover file is one the platform accepts"
+scripts/handover-check.sh
+
 step "The previous release on this release's migrations (kitcompat)"
 if git rev-parse --verify --quiet "origin/main^{commit}" >/dev/null; then
   go run "$KIT/cmd/kitcompat@$KIT_VERSION" -base origin/main .

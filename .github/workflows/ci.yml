@@ -7,6 +7,22 @@ on:
 permissions: {}
 
 jobs:
+  handover:
+    # make handover writes the file the platform owner registers the app
+    # from. This job runs Machine's own check on it, so a change to either
+    # side that breaks the format fails here (scripts/handover-check.sh).
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: scripts/handover-check.sh
+
   ci:
     # The platform's checks, container probe and image publishing. Renovate
     # proposes updates to this pin; a person merges them.

@@ -1,0 +1,24 @@
+# The author's answers for the platform owner. make handover reads this file
+# with the app's own files and writes handover.json, which you send to the
+# platform owner (docs/DEPLOYING.md). Nothing secret belongs here: the
+# platform owner enters every setting's value on the server.
+
+# For each role the app declares, who should hold it. The role "user" is
+# always listed, and so is each role under roles: in app.yaml. Each answer is
+# one line, and an answer that begins with TODO is refused.
+roles:
+  user: "TODO: say who should hold the user role, for example everyone at example.org"
+  admin: "TODO: say who should hold the admin role, for example the named administrators"
+
+# The outside accounts the app uses, such as an LLM API or a supplier's feed.
+# Each names the provider, what the app uses it for, and the settings in
+# deploy/apps/<name>/.env.example that hold its credential. An app with no
+# outside account leaves this as [].
+accounts: []
+# accounts:
+#   - provider: Anthropic
+#     purpose: Drafts a summary of each note
+#     settings: [ANTHROPIC_API_KEY]
+
+# Anything else the platform owner should know, one line each. May be [].
+notes: []
