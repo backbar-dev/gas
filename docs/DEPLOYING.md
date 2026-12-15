@@ -24,14 +24,27 @@ page sets out what each of you does.
    access to the package (on GitHub: Packages, then the image, then Package
    settings) so that the server's update bot can see new builds. An image
    in the same organisation as the server's token needs no extra access.
-5. **Send the platform owner a short note** with the repository's address,
-   the address the app should be served at, any settings it needs in its
-   `.env` (the names from `deploy/apps/<name>/.env.example`, never the
-   values), and who should hold each of its roles, such as "the user role
-   for everyone at example.org, and the admin role for me".
+5. **Fill in the answers, then hand the app over.** Open
+   `handover.answers.yaml` and say who should hold each of the app's roles,
+   such as the user role for everyone at example.org and the admin role for
+   you. List each outside account the app uses, with its provider, its
+   purpose and the setting names that hold its credential, and add any note
+   the platform owner should read. `make handover` refuses an answer that
+   begins with `TODO`, so replace each one. Once CI has passed on `main`,
+   run `make handover`. The command asks GHCR for the digest of
+   `ghcr.io/<owner>/<repo>:main`, which needs `docker` or `crane`; to give the
+   digest yourself, run `IMAGE_DIGEST=sha256:<digest> make handover`. The
+   command writes `handover.json`, which holds the image pinned by digest,
+   the app's declaration, the server bundle from `deploy/apps/<name>/`, the
+   address, the setting names from `.env.example`, and your answers. Send
+   `handover.json` to the platform owner.
 
-Never send a secret by email or chat. Settings such as API keys are entered
-on the server by the platform owner, or handed over in person.
+Never send a secret by email or chat, and never write one in
+`handover.answers.yaml`. The handover holds setting names and placeholders
+only, and `make handover` refuses any `.env.example` line, commented or not,
+that gives a credential a value. The platform owner enters the values on the
+server, or you hand them over in person. CI runs `scripts/handover-check.sh`
+against the platform's own `register-app.py`.
 
 ## What the platform owner does
 
@@ -40,12 +53,14 @@ These steps run in the server repo, as the scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
 server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
 
-1. **Add the app.** Copy `deploy/apps/<name>/` from the app's repository to
-   `apps/<name>/`. Pin the image by digest:
-   `image: ghcr.io/<owner>/<repo>:main@sha256:<digest>`, where
-   `docker buildx imagetools inspect ghcr.io/<owner>/<repo>:main` shows the
-   digest. Add `- apps/<name>/docker-compose.yml` to the `include:` list in
-   the root `docker-compose.yml`. If the image is private, the server must
+1. **Add the app.** In the server repo, run
+   `python3 scaffold/scripts/server/register-app.py handover.json` with the
+   `handover.json` the author sent, kept outside `apps/`. The script checks
+   the file, writes `apps/<name>/` with the image pinned by digest and the
+   author's answers in `accounts.yaml`, and lists the steps that remain. With
+   `--check`, the script checks the file and writes nothing. Review the files
+   the script wrote, then add `- apps/<name>/docker-compose.yml` to the `include:` list
+   in the root `docker-compose.yml`. If the image is private, the server must
    be signed in to GHCR before the first deploy, as "A private image" below
    describes.
 2. **Render the routes.** Run
