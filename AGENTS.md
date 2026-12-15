@@ -280,21 +280,17 @@ address, and never for the organisation's network or a card, which name nobody.
 - Never run other programs (`os/exec`, `os.StartProcess`) or load code at run
   time (`plugin`).
 
-## Workspaces, notifications, the noticeboard and the Front desk
+## Notifications and the Front desk
 
 The kit has optional capabilities that the starter does not use. Each one
 has a recipe in `docs/RECIPES.md`, and each is off until the app wires it
 and the server sets its setting. Follow the recipe whenever the brief asks
 for one of these:
 
-- Several groups or workspaces that must never see one another's records:
-  "Records kept apart for each workspace".
-- A coordinator, such as the Front desk, that counts or clears a
-  workspace: "Counting and clearing a workspace".
+- Several groups that must never see one another's records: run a separate
+  copy of the app for each group. The kit has no recipe for it.
 - Notifications by email, or mail to the demonstration's captured inbox:
   "Email through the job queue".
-- Lines on the Front desk's noticeboard when something happens:
-  "Noticeboard events".
 - Being shown inside the Front desk, or a footer link to how the app was
   built: "Shown inside the Front desk".
 

@@ -449,24 +449,6 @@ func buildServer(t *testing.T, tags string) string {
 	return out
 }
 
-// tenancyEnv is the settings an app that declares teams needs to start,
-// with the development key set (testdata/dev-signing-keys.pub), and none
-// for an app without tenancy. These tests send no signed-in request, so no
-// key ever signs anything.
-func tenancyEnv(t *testing.T) []string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, "app.yaml"))
-	must(t, err)
-	if !declaresTenancy(string(b)) {
-		return nil
-	}
-	keys := filepath.Join(repoRoot, "testdata/dev-signing-keys.pub")
-	if _, err := os.Stat(keys); err != nil {
-		t.Fatalf("app.yaml declares teams, so the app starts only with a key set, and testdata/dev-signing-keys.pub is missing; restore it from the template: %v", err)
-	}
-	return []string{"GATEWAY_SENDS_TEAM=true", "GATEWAY_ASSERTION=enforce", "GATEWAY_SIGNING_KEYS_FILE=" + keys}
-}
-
 // starterNotes skips a test of make seed's starter dataset once the app
 // has removed the starter's notes: the app's own cmd/seed then fills its
 // own tables, and its own tests prove it (docs/RECIPES.md, "Removing the
@@ -489,7 +471,6 @@ func startServer(t *testing.T, bin string) (app, pprofPort string) {
 		"LISTEN_ADDR=127.0.0.1:"+app, "PUBLIC_URL=http://127.0.0.1:"+app, "PPROF_PORT="+pprofPort,
 		"SQLITE_PATH="+filepath.Join(dir, "app.db"), "SNAPSHOT_PATH="+filepath.Join(dir, "snap/app.db"),
 		"EMAIL_BACKEND=log", "EMAIL_FROM=Perf <perf@example.org>")
-	cmd.Env = append(cmd.Env, tenancyEnv(t)...)
 	cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	must(t, cmd.Start())
 	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })

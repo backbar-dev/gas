@@ -50,9 +50,7 @@ grep -qx 'TIME_ZONE=Australia/Melbourne' deploy/apps/rota/.env.example \
   || fail "init.sh did not write TIME_ZONE from the environment into deploy/apps/rota/.env.example"
 grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack; a new app keeps its own palette unless its author chooses a pack"
 [[ ! -e internal/web/v1_golden_test.go && ! -e brand/v1_golden_test.go ]] || fail "init.sh left the template's version 1 golden tests in the app"
-cmp -s testdata/dev-signing-keys.pub "$root/testdata/dev-signing-keys.pub" \
-  || fail "init.sh removed or changed testdata/dev-signing-keys.pub, which the workspaces recipe's make run reads"
-others="$(find testdata -mindepth 1 ! -name dev-signing-keys.pub)"
+others="$(find testdata -mindepth 1 2>/dev/null || true)"
 [[ -z "$others" ]] || fail "init.sh left the template's own checks in testdata/:
 $others"
 grep -q '^module github.com/example-owner/rota$' go.mod || fail "go.mod does not name the app's module path"

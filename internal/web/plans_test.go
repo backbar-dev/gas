@@ -26,14 +26,9 @@ import (
 // planNotes is the size of the dataset the query plans are read on.
 const planNotes = 10000
 
-// planTeam is the team the seeded data and the administrator are
-// in, for an app that declares tenancy.
-const planTeam = testkit.TeamA
-
 // seedPlanData fills the database with the seeded data. When the app
 // removes the starter's notes, this is the function it changes: it writes
-// the app's own growing tables, in planTeam when the app declares
-// teams, as cmd/seed does.
+// the app's own growing tables, as cmd/seed does.
 // errStarterNotesGone is seedPlanData's answer when app.yaml no longer
 // declares the starter's notes, which it seeds: the app replaces it.
 var errStarterNotesGone = errors.New("app.yaml declares no notes table, but seedPlanData still seeds the starter's notes; rewrite seedPlanData to seed the app's own tables, and TestQueryPlans then checks the app's pages (docs/RECIPES.md, \"Removing the starter's notes\")")
@@ -44,25 +39,16 @@ func seedPlanData(ctx context.Context, path string, plan seed.Plan) error {
 		return err
 	}
 	cols := []string{"body", "created_at"}
-	// A notes table kept apart for each team holds its rows in
-	// planTeam, where the administrator works.
-	rec, ok := m.RecordFor("notes")
+	_, ok := m.RecordFor("notes")
 	if !ok {
 		return errStarterNotesGone
-	}
-	if rec.Team != "" {
-		cols = append(cols, rec.Team)
 	}
 	db, err := sqlitex.Open(path)
 	if err != nil {
 		return err
 	}
 	err = seed.Bulk(ctx, db, plan, "notes", cols, func(i int) []any {
-		row := []any{plan.Text(i, 12), plan.Time(i).UTC().Format(time.RFC3339Nano)}
-		if rec.Team != "" {
-			row = append(row, planTeam)
-		}
-		return row
+		return []any{plan.Text(i, 12), plan.Time(i).UTC().Format(time.RFC3339Nano)}
 	})
 	return errors.Join(err, db.Close())
 }
@@ -82,9 +68,6 @@ func TestQueryPlans(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Before the store opens: SignedIdentity sets the settings that the
-	// store of an app that declares teams needs.
-	signer := testkit.SignedIdentity(t, m.Name)
 
 	// The schema, through the store, then the seeded data in bulk.
 	st0, err := store.Open(ctx, path)
@@ -116,9 +99,6 @@ func TestQueryPlans(t *testing.T) {
 	// Every page a signed-in administrator can open, as the first and
 	// busiest of the seeded people.
 	who := testkit.Identity{Email: plan.Owner(0), Roles: []string{"user", AdminRole}}
-	if m.Teams != nil {
-		who.Team = planTeam
-	}
 	h := srv.Handler()
 	for _, rt := range srv.Routes().Routes() {
 		// "/{$}" is the exact path "/"; a path ending "/" is a whole
@@ -133,7 +113,6 @@ func TestQueryPlans(t *testing.T) {
 		}
 		r := httptest.NewRequest(http.MethodGet, origin+path, nil)
 		who.Sign(r)
-		signer.Sign(r)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		if w.Code != http.StatusOK {

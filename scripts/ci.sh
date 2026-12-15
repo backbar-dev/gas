@@ -70,26 +70,11 @@ if docker info >/dev/null 2>&1; then
   rm -f "$bin"
 
   step "Run the image locked down and probe it"
-  # An app that declares teams starts only with the gateway's team
-  # setting, in enforce, and with a key set to load: the development key
-  # set, whose private half was never kept, so nothing can sign for it.
-  tenancy=()
-  if grep -qE '^(teams|tenancy):' app.yaml; then
-    keys=testdata/dev-signing-keys.pub
-    if [[ ! -f "$keys" ]]; then
-      echo "app.yaml declares teams, so the app starts only with a key set, and $keys is missing. Restore it from the template (backbar-dev/gas, testdata/dev-signing-keys.pub)." >&2
-      exit 1
-    fi
-    tenancy=(-e GATEWAY_SENDS_TEAM=true -e GATEWAY_ASSERTION=enforce
-      -e GATEWAY_SIGNING_KEYS_FILE=/etc/vps-auth/signing-keys.pub
-      -v "$PWD/$keys:/etc/vps-auth/signing-keys.pub:ro")
-  fi
   docker rm -f app-ci >/dev/null 2>&1 || true
   docker volume create app-ci-data >/dev/null
   docker run -d --name app-ci --read-only --tmpfs /tmp --cap-drop ALL \
     --security-opt no-new-privileges:true --memory 256m --pids-limit 128 \
     -v app-ci-data:/data -e PUBLIC_URL=https://app.example.org \
-    ${tenancy[@]+"${tenancy[@]}"} \
     -p "127.0.0.1:$smoke_http_port:8080" app:ci >/dev/null
   for _ in $(seq 1 30); do docker exec app-ci /app -healthcheck >/dev/null 2>&1 && break; sleep 1; done
   docker exec app-ci /app -healthcheck
@@ -107,12 +92,8 @@ if docker info >/dev/null 2>&1; then
   step "Access rules through the real gateway (kitgate)"
   go run "$KIT/cmd/kitgate@$KIT_VERSION" -image app:ci
 
-  if grep -qE '^(teams|tenancy):' app.yaml; then
-    skip "the standalone profile (app.yaml declares teams, which need Interlock; Authelia signs no team)"
-  else
-    step "The standalone profile, behind Caddy and Authelia without the platform"
-    scripts/standalone-check.sh app:ci
-  fi
+  step "The standalone profile, behind Caddy and Authelia without the platform"
+  scripts/standalone-check.sh app:ci
 else
   skip "gitleaks, the image build, the locked-down probe, kitgate and the standalone profile (Docker is not running)"
 fi
