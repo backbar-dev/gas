@@ -10,54 +10,32 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// The kit's demonstration capabilities (teams, the coordinator's
-// internal listener, email to a captured inbox, noticeboard events and being
+// The kit's demonstration capabilities (email to a captured inbox and being
 // shown inside the Front desk) are each off until an app opts in. These
 // tests hold the template to that: an app made from it that uses none of
 // them starts, deploys and renders exactly as one made before they existed.
 //
 // An app that opts in to a capability removes its settings from offByDefault
-// below, and its app.yaml keys from TestAppYAMLDeclaresNoCapability, in the
-// same change as the recipe's other steps (docs/RECIPES.md).
+// below, in the same change as the recipe's other steps (docs/RECIPES.md).
 
 // offByDefault are the settings the capabilities read. The server bundle's
 // .env.example names each one, commented out, so that the platform owner can
 // see it exists, and nothing sets any of them by default.
 var offByDefault = []string{
-	"GATEWAY_SENDS_TEAM",  // teams: the gateway signs a team claim
-	"KIT_TEAM_TOKEN",      // the coordinator's usage and expire calls
-	"KIT_INTERNAL_ADDR",   // the coordinator's listener, :8081 by default
 	"MAIL_TRANSPORT",      // ses, capture or log, through the job queue
 	"MAIL_CAPTURE_ADDR",   // the demonstration's inbox
 	"MAIL_CAPTURE_DOMAIN", // the domain every captured address is at
-	"EVENTS_URL",          // the noticeboard's endpoint
-	"EVENTS_TOKEN",        // the noticeboard's credential
 	"FRAME_ANCESTOR",      // the Front desk's origin, which may frame the app
 	"BUILT_URL",           // the "How this was built" page
 }
 
-// Circuit refuses nonempty values for these retired settings. Keep them out
-// of the starter bundle.
-var legacyCapabilitySettings = map[string]string{
-	"GATEWAY_SENDS_TEAM": "GATEWAY_SENDS_TENANT",
-	"KIT_TEAM_TOKEN":     "KIT_TENANT_TOKEN",
-}
-
 func disabledCapabilitySettings() []string {
-	names := make([]string, 0, len(offByDefault)+len(legacyCapabilitySettings))
-	for _, name := range offByDefault {
-		names = append(names, name)
-		if legacy := legacyCapabilitySettings[name]; legacy != "" {
-			names = append(names, legacy)
-		}
-	}
-	return names
+	return append([]string(nil), offByDefault...)
 }
 
 const (
 	envExample  = "deploy/apps/starterapp/.env.example"
 	composeFile = "deploy/apps/starterapp/docker-compose.yml"
-	caddyFile   = "deploy/apps/starterapp/starterapp.caddy"
 )
 
 // TestCapabilitySettingsCommentedOut checks that .env.example names every
@@ -99,8 +77,7 @@ func TestCapabilitySettingsCommentedOut(t *testing.T) {
 // TestComposePublishesNothing checks that the app's compose file publishes
 // no port, joins no network of its own and sets no capability setting. Caddy
 // reaches the app on the proxy network the server generates, and the server
-// adds the internal networks the coordinator, the captured inbox and the
-// noticeboard need; the internal listener is never published.
+// adds the internal network the captured inbox needs.
 func TestComposePublishesNothing(t *testing.T) {
 	b, err := os.ReadFile(composeFile)
 	if err != nil {
@@ -186,48 +163,4 @@ func envFiles(v any) []string {
 		}
 	}
 	return out
-}
-
-// TestAppYAMLDeclaresNoCapability checks that app.yaml declares no teams,
-// no team column, no shared baseline, no noticeboard events and no
-// resources. Each would change what the app requires at start-up: teams
-// refuses to start without GATEWAY_SENDS_TEAM=true and
-// GATEWAY_ASSERTION=enforce.
-func TestAppYAMLDeclaresNoCapability(t *testing.T) {
-	m, err := Manifest()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if m.Teams != nil {
-		t.Error("app.yaml declares teams")
-	}
-	for _, r := range m.Records {
-		if r.Team != "" || r.Baseline {
-			t.Errorf("app.yaml: records %s names a team column or a baseline", r.Table)
-		}
-	}
-	if len(m.Events) != 0 {
-		t.Errorf("app.yaml declares events %v", m.Events)
-	}
-	if len(m.Resources) != 0 {
-		t.Errorf("app.yaml declares resources %v", m.Resources)
-	}
-}
-
-// TestCaddyReachesNoInternalPath checks that the generated Caddy snippet
-// names neither the coordinator's paths nor its listener, so the internal
-// listener stays off the proxy.
-func TestCaddyReachesNoInternalPath(t *testing.T) {
-	b, err := os.ReadFile(caddyFile)
-	if os.IsNotExist(err) {
-		t.Skip("the app has no website, so it has no snippet")
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range []string{"/_kit", ":8081"} {
-		if strings.Contains(string(b), s) {
-			t.Errorf("%s names %s; the coordinator's listener is reached only on the server's internal network", caddyFile, s)
-		}
-	}
 }

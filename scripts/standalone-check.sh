@@ -6,8 +6,7 @@
 #
 #   scripts/standalone-check.sh [image]     default image: app:ci
 #
-# It exits 0 when every check passes, 1 when one fails, and 2 when it skips
-# an app with teams, which this profile cannot run.
+# It exits 0 when every check passes and 1 when one fails.
 #
 # KEEP=1 leaves the stack and its files in place afterwards, and prints
 # where they are.
@@ -34,15 +33,6 @@ PROJECT="standalone-check-$$"
 
 fail() { echo "standalone-check: FAIL: $*" >&2; exit 1; }
 pass() { echo "standalone-check: ok: $*"; }
-
-# An app with teams (teams in app.yaml) starts only when the gateway
-# signs each person's team, and Authelia signs nothing, so this profile
-# cannot run it. The check says so and exits 2, as make perf does for a
-# skip, so the skip never reads as a pass.
-if grep -qE '^(teams|tenancy):' app.yaml; then
-  echo "standalone-check: skipped: app.yaml declares teams, which need Interlock to sign the team each person works in. The standalone profile cannot run this app; see docs/STANDALONE.md."
-  exit 2
-fi
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || fail "no image $IMAGE; build it first (docker build -t $IMAGE .)"
 
@@ -253,7 +243,7 @@ EOF
 compose stop "$NAME" >/dev/null 2>&1
 compose --profile echo up -d --no-deps echo-as-app >/dev/null 2>&1
 forged=(-H 'Remote-User: Alex Admin' -H 'Remote-Email: alex@example.org' -H 'Remote-Roles: user,admin'
-  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin' -H 'Remote-Tenant: forged'
+  -H 'Remote-Groups: admin' -H 'Remote-Name: Alex Admin'
   -H 'Remote-Assertion: forged' -H 'Remote-Reader: person')
 for _ in $(seq 1 20); do [[ "$(req - /)" == 200 ]] && break; sleep 0.5; done
 expect 200 "$(req - / "${forged[@]}")" "the echo, in the app's place, answers a public page sent forged headers"

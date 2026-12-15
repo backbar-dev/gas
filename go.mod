@@ -2,10 +2,10 @@ module github.com/backbar-dev/gas
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
-	github.com/backbar-dev/circuit v0.31.3
+	github.com/backbar-dev/circuit v0.33.0
 	github.com/backbar-dev/label v0.5.0
 	gopkg.in/yaml.v3 v3.0.1
 )

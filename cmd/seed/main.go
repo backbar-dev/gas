@@ -12,11 +12,6 @@
 // through the store, as people add them; above that they are written in
 // bulk and a sample is read back through the store.
 //
-// For an app that keeps its records apart for each team (teams in
-// app.yaml), every seeded person acts in the team seedTeam, which is
-// the one make perf's stand-in for the gateway signs, and the command gives
-// itself the settings the store needs to open.
-//
 // When the app removes the starter's notes, it changes the parts marked
 // "The notes" below: what viaStore adds, what bulk writes and reads back,
 // and the tables checksum covers.
@@ -43,7 +38,6 @@ import (
 	"github.com/backbar-dev/circuit/seed"
 	"github.com/backbar-dev/circuit/sqlitex"
 
-	app "github.com/backbar-dev/gas"
 	"github.com/backbar-dev/gas/internal/store"
 )
 
@@ -52,13 +46,6 @@ const schema = "backbar.dataset/1"
 
 // bodyWords is the number of words in each seeded note.
 const bodyWords = 12
-
-// seedTeam is the team every seeded person acts in, for an app that
-// declares teams: make perf's stand-in for the gateway signs the same one.
-const seedTeam = "tenant-a"
-
-// team is seedTeam for an app that declares teams, and "" otherwise.
-var team string
 
 // verifySample is the number of bulk notes read back through the store.
 const verifySample = 50
@@ -80,19 +67,6 @@ func main() {
 	dir := flag.String("dir", "perf/data", "where the dataset is kept")
 	facts := flag.String("facts", "", "a make perf facts file to append the dataset's facts to")
 	flag.Parse()
-	m, err := app.Manifest()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "make seed:", err)
-		os.Exit(1)
-	}
-	if m.Teams != nil {
-		// The store of an app that declares teams opens only with the
-		// settings a server gives it. The dataset is built offline, so the
-		// command sets them for itself.
-		team = seedTeam
-		os.Setenv("GATEWAY_SENDS_TEAM", "true")
-		os.Setenv("GATEWAY_ASSERTION", "enforce")
-	}
 	if err := run(context.Background(), *size, *seedN, *dir, *facts); err != nil {
 		fmt.Fprintln(os.Stderr, "make seed:", err)
 		os.Exit(1)
@@ -255,10 +229,9 @@ func build(ctx context.Context, dir, dbPath, sidePath, name string, plan seed.Pl
 	return s, nil
 }
 
-// as is the context of a seeded person, who holds the user role, in the
-// seeded team when the app declares teams.
+// as is the context of a seeded person, who holds the user role.
 func as(ctx context.Context, email string) context.Context {
-	return seed.As(ctx, gateway.Identity{Email: email, Roles: []string{"user"}, Team: team})
+	return seed.As(ctx, gateway.Identity{Email: email, Roles: []string{"user"}})
 }
 
 // The notes: viaStore adds each note through the store, as the owner the plan names,
@@ -300,23 +273,8 @@ func bulk(ctx context.Context, path string, plan seed.Plan) error {
 		return err
 	}
 	cols := []string{"body", "created_at"}
-	// A notes table kept apart for each team holds its rows in the
-	// seeded team, as the store would store them.
-	teamCol := ""
-	if m, err := app.Manifest(); err == nil {
-		if rec, ok := m.RecordFor("notes"); ok {
-			teamCol = rec.Team
-		}
-	}
-	if teamCol != "" {
-		cols = append(cols, teamCol)
-	}
 	err = seed.Bulk(ctx, db, plan, "notes", cols, func(i int) []any {
-		row := []any{plan.Text(i, bodyWords), plan.Time(i).UTC().Format(time.RFC3339Nano)}
-		if teamCol != "" {
-			row = append(row, team)
-		}
-		return row
+		return []any{plan.Text(i, bodyWords), plan.Time(i).UTC().Format(time.RFC3339Nano)}
 	})
 	if err := errors.Join(err, db.Close()); err != nil {
 		return err

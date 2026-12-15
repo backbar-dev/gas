@@ -14,8 +14,7 @@ package plantest
 //     reason, and a notes list without its LIMIT each make it fail.
 //
 // Every test here skips, with its reason, once app.yaml declares no notes
-// table, or keeps the notes apart for each team: such an app has
-// nothing here to prove.
+// table: such an app has nothing here to prove.
 //
 // The tests need PERF_HARNESS=1, as the check itself does. The static check
 // on CountNotes always runs.
@@ -65,12 +64,9 @@ func starterNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec, ok := m.RecordFor("notes")
+	_, ok := m.RecordFor("notes")
 	if !ok {
 		t.Skip("app.yaml declares no notes table, so this test of the starter's notes does not apply; TestQueryPlans checks the app's own pages")
-	}
-	if rec.Team != "" {
-		t.Skip("app.yaml keeps the notes apart for each team, so their queries search the team's rows by index rather than scan the table, and this test of the starter's untenanted notes does not apply; TestQueryPlans checks the app's own pages")
 	}
 }
 

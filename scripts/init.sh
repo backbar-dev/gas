@@ -195,13 +195,10 @@ if [[ $yes -ne 1 ]]; then
 fi
 
 # Files that belong to the template, not to an app.
-# testdata/ holds the template's own checks, except the development key set,
-# which the workspaces recipe's make run and CI's locked-down probe of an app
-# with teams read (docs/RECIPES.md, "Records kept apart for each
-# workspace").
+# testdata/ holds the template's own checks.
 # A copy without testdata/, such as run-unsafe.sh's, has nothing to remove.
 if [[ -d testdata ]]; then
-  find testdata -mindepth 1 -maxdepth 1 ! -name dev-signing-keys.pub -exec rm -rf {} +
+  find testdata -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 fi
 rm -rf docs/design-note.md template-docs .github/workflows/template-selftest.yml
 # The template's promise that apps on a version 1 pack, or on their own
