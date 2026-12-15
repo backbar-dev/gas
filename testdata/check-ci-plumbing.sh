@@ -20,6 +20,12 @@ cat >"$fakes/go" <<'SH'
 printf '%s\n' "$*" >> "$FAKE_DIR/go.log"
 case "$*" in
   "list -m -f {{.Version}} github.com/backbar-dev/circuit") echo v0.0.0-check ;;
+  "run ./cmd/handover "*)
+    while [ "$#" -gt 1 ]; do
+      if [ "$1" = -o ]; then printf 'fixture\n' > "$2"; exit $?; fi
+      shift
+    done
+    exit 1 ;;
   "env GOVERSION") echo go1.27.4 ;;
 esac
 exit 0
@@ -52,6 +58,18 @@ SH
 printf '#!/bin/sh\nexit 0\n' >"$fakes/sleep"
 chmod +x "$fakes"/*
 
+# The fake curl only answers HTTP probes. Keep registration local and
+# check that the validator receives the file written by the fake Go tool.
+cat >"$work/register-app.py" <<'PYTHON'
+import os
+from pathlib import Path
+import sys
+
+if len(sys.argv) != 3 or sys.argv[1] != "--check" or Path(sys.argv[2]).read_text() != "fixture\n":
+    sys.exit("expected --check and the handover output")
+(Path(os.environ["FAKE_DIR"]) / "handover.checked").touch()
+PYTHON
+
 # runci <name>: a copy, ci.sh, and its logs in $work/<name>.
 runci() {
   local name=$1 app="$work/$1/app"
@@ -59,13 +77,14 @@ runci() {
   (cd "$root" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$app"
   printf '#!/bin/sh\nexit 0\n' >"$app/scripts/standalone-check.sh"
   set +e
-  (cd "$app" && PATH="$fakes:$PATH" FAKE_DIR="$work/$name/fake" SKIP_MUTATE=1 scripts/ci.sh) >"$work/$name/out" 2>&1
+  (cd "$app" && PATH="$fakes:$PATH" FAKE_DIR="$work/$name/fake" REGISTER_APP="$work/register-app.py" SKIP_MUTATE=1 scripts/ci.sh) >"$work/$name/out" 2>&1
   echo $? >"$work/$name/code"
   set -e
 }
 arg_after() { awk -v k="$2" 'p {print; exit} $0 == k {p=1}' "$1"; }
 assert_probe_port() {
   local dir=$1 port=$2
+  [[ -f "$dir/fake/handover.checked" ]] || fail "handover output was not checked"
   [[ "$(arg_after "$dir/fake/run.args" -p)" == "127.0.0.1:$port:8080" ]] || fail "wrong probe port mapping"
   printf 'http://127.0.0.1:%s/dev/identity\nhttp://127.0.0.1:%s/notes\n' "$port" "$port" > "$dir/want.urls"
   cmp "$dir/want.urls" "$dir/fake/curl.log" || fail "probe URLs do not match the published port"
