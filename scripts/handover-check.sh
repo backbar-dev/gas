@@ -26,7 +26,7 @@ trap 'rm -rf "$work"' EXIT
 script="${REGISTER_APP:-}"
 if [[ -z "$script" ]]; then
   script="$work/register-app.py"
-  curl -fsSL --retry 3 -o "$script" \
+  curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$script" \
     "https://raw.githubusercontent.com/backbar-dev/machine/$MACHINE_COMMIT/scripts/server/register-app.py"
   got="$(shasum -a 256 "$script" | cut -d' ' -f1)"
   [[ "$got" == "$REGISTER_APP_SHA256" ]] || { echo "register-app.py at $MACHINE_COMMIT has checksum $got, not $REGISTER_APP_SHA256" >&2; exit 1; }

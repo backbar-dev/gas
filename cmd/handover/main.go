@@ -27,6 +27,7 @@ const version = 1
 var (
 	imageLine  = regexp.MustCompile(`(?m)^\s+image:\s*(ghcr\.io/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)):main\s*$`)
 	digestRE   = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	longRun    = regexp.MustCompile(`[A-Za-z0-9+/=_-]{32,}`)
 	envLine    = regexp.MustCompile(`^(#\s*)?([A-Z][A-Z0-9_]*)=(.*)$`)
 	secretName = regexp.MustCompile(`(TOKEN|SECRET|PASSWORD|PASSWD|_PASS$|_KEY$|_KEY_B64$|ACCESS_KEY_ID|API_KEY)`)
 )
@@ -112,7 +113,7 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("handover: wrote %s for %s at %s\n", out, h.App, h.Image)
-	fmt.Println("handover: it holds setting names and no values; send it to the platform owner.")
+	fmt.Println("handover: the settings in it are names and placeholders, with no credential; send it to the platform owner.")
 }
 
 // flagValue reads "-name value" by hand, so the command stays small.
@@ -232,8 +233,14 @@ func build(root, bundleDir, answersPath, digest string) (*Handover, error) {
 	}
 	for _, e := range checked {
 		for name, v := range e.env.values {
-			if secretName.MatchString(name) && v != "" && !strings.Contains(v, "CHANGE_ME") {
+			if strings.Contains(v, "CHANGE_ME") {
+				continue
+			}
+			if secretName.MatchString(name) && v != "" {
 				return nil, fmt.Errorf("%s gives %s a value; a credential's value never goes in the handover", e.file, name)
+			}
+			if longRun.MatchString(v) && !strings.HasPrefix(v, "/") {
+				return nil, fmt.Errorf("%s gives %s a value that looks like a credential", e.file, name)
 			}
 		}
 	}
@@ -329,11 +336,11 @@ func envNames(text, file string) (*env, error) {
 			continue
 		}
 		seen[m[2]] = true
+		e.values[m[2]] = m[3]
 		if m[1] != "" {
 			e.optional = append(e.optional, m[2])
 		} else {
 			e.required = append(e.required, m[2])
-			e.values[m[2]] = m[3]
 		}
 	}
 	sort.Strings(e.required)

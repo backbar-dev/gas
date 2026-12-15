@@ -29,24 +29,22 @@ page sets out what each of you does.
    such as the user role for everyone at example.org and the admin role for
    you. List each outside account the app uses, with its provider, its
    purpose and the setting names that hold its credential, and add any note
-   the platform owner should read. Replace every answer that begins with
-   `TODO`, because `make handover` refuses it. Commit the file, then run
-   `make handover`. The command asks GHCR for the digest of
-   `ghcr.io/<owner>/<repo>:main`, which needs `docker` or `crane` and a
-   passed CI run on `main`; to give the digest yourself, run
-   `IMAGE_DIGEST=sha256:<digest> make handover`. It writes `handover.json`,
-   which holds the image pinned by digest, the app's declaration, the server
-   bundle from `deploy/apps/<name>/`, the address, the setting names from
-   `.env.example`, and your answers. Send `handover.json` to the platform
-   owner.
+   the platform owner should read. `make handover` refuses an answer that
+   begins with `TODO`, so replace each one. Once CI has passed on `main`,
+   run `make handover`. The command asks GHCR for the digest of
+   `ghcr.io/<owner>/<repo>:main`, which needs `docker` or `crane`; to give the
+   digest yourself, run `IMAGE_DIGEST=sha256:<digest> make handover`. The
+   command writes `handover.json`, which holds the image pinned by digest,
+   the app's declaration, the server bundle from `deploy/apps/<name>/`, the
+   address, the setting names from `.env.example`, and your answers. Send
+   `handover.json` to the platform owner.
 
 Never send a secret by email or chat, and never write one in
 `handover.answers.yaml`. The handover holds setting names and placeholders
-only, and `make handover` refuses a credential that has been given a value.
-The platform owner enters the values on the server, or you hand them over in
-person. CI runs `scripts/handover-check.sh`, which checks the file against
-the platform's own `register-app.py`, so a change that would make the
-handover unreadable fails before it reaches the platform owner.
+only, and `make handover` refuses any `.env.example` line, commented or not,
+that gives a credential a value. The platform owner enters the values on the
+server, or you hand them over in person. CI runs `scripts/handover-check.sh`
+against the platform's own `register-app.py`.
 
 ## What the platform owner does
 
@@ -58,10 +56,10 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
 1. **Add the app.** In the server repo, run
    `python3 scaffold/scripts/server/register-app.py handover.json` with the
    `handover.json` the author sent, kept outside `apps/`. The script checks
-   the file and writes `apps/<name>/` with the image pinned by digest, the
-   author's answers in `accounts.yaml`, and the notes it lists for you to act
-   on; `--check` checks the file without writing anything. Review what it
-   wrote, then add `- apps/<name>/docker-compose.yml` to the `include:` list
+   the file, writes `apps/<name>/` with the image pinned by digest and the
+   author's answers in `accounts.yaml`, and lists the steps that remain. With
+   `--check`, the script checks the file and writes nothing. Review the files
+   the script wrote, then add `- apps/<name>/docker-compose.yml` to the `include:` list
    in the root `docker-compose.yml`. If the image is private, the server must
    be signed in to GHCR before the first deploy, as "A private image" below
    describes.

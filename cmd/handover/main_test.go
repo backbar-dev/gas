@@ -57,12 +57,14 @@ func TestRefusals(t *testing.T) {
 	cases := map[string]struct {
 		env, answers, digest, want string
 	}{
-		"a credential's value": {"API_KEY=sk-live-abc\n", "", digest, "never goes in the handover"},
-		"a bad digest":         {"PUBLIC_URL=x\n", "", "sha256:abc", "not sha256"},
-		"a missing role":       {"PUBLIC_URL=x\n", "roles:\n  user: everyone\n", digest, "role admin"},
-		"an undeclared role":   {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: b\n  boss: c\n", digest, "does not declare"},
-		"a TODO answer":        {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: \"TODO later\"\n", digest, "role admin"},
-		"an unknown field":     {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: b\nsecrets: x\n", digest, "secrets"},
+		"a credential's value":   {"API_KEY=sk-live-abc\n", "", digest, "never goes in the handover"},
+		"a commented credential": {"PUBLIC_URL=x\n#SMTP_PASS=hunter2hunter2\n", "", digest, "never goes in the handover"},
+		"a long plain value":     {"PUBLIC_URL=x\nREGION=abcdefghijklmnopqrstuvwxyz0123456789\n", "", digest, "looks like a credential"},
+		"a bad digest":           {"PUBLIC_URL=x\n", "", "sha256:abc", "not sha256"},
+		"a missing role":         {"PUBLIC_URL=x\n", "roles:\n  user: everyone\n", digest, "role admin"},
+		"an undeclared role":     {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: b\n  boss: c\n", digest, "does not declare"},
+		"a TODO answer":          {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: \"TODO later\"\n", digest, "role admin"},
+		"an unknown field":       {"PUBLIC_URL=x\n", "roles:\n  user: a\n  admin: b\nsecrets: x\n", digest, "secrets"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
