@@ -52,6 +52,8 @@ jobs:
       - run: go test -tags kittest -count=1 ./perf/...
         env:
           PERF_HARNESS: '1'
+      - name: the notes-specific perf and query-plan tests skip, with their reason, on an app with no notes record
+        run: testdata/check-no-notes-skips.sh
 
   unsafe:
     name: Known-bad variants are caught
@@ -77,6 +79,8 @@ jobs:
         run: python3 testdata/check-recipes.py ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--mutate' || '' }}
       - name: The server bundle loads without settings and allows a slow start
         run: testdata/check-deploy-bundle.sh
+      - name: make ci validates the smoke port and runs one image through the probe and kitgate
+        run: testdata/check-ci-plumbing.sh
 
   standalone:
     name: The standalone profile works without the platform
