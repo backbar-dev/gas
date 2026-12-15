@@ -10,7 +10,7 @@ jobs:
   ci:
     # The platform's checks, container probe and image publishing. Renovate
     # proposes updates to this pin; a person merges them.
-    uses: backbar-dev/circuit/.github/workflows/app-ci.yml@ea8aa9ac9c4f7bf294b0ddbbc8756ba4ef5263e4 # v0.31.3
+    uses: backbar-dev/circuit/.github/workflows/app-ci.yml@d9b26188959745c54aad98b651c7fab3fc8bd5ee # v0.33.0
     permissions:
       contents: read
       packages: write
