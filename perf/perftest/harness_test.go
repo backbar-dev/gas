@@ -226,7 +226,9 @@ func newRepo(t *testing.T) *repo {
 	}
 	git(t, r.dir, "init", "-q")
 	git(t, r.dir, "add", "-A")
-	git(t, r.dir, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
+	// A detached Git maintenance job can recreate .git/objects/info/packs
+	// while TempDir removes the fixture. This repository lasts one test.
+	git(t, r.dir, "-c", "maintenance.auto=false", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
 
 	must(t, os.WriteFile(filepath.Join(r.fake, "k6.tmpl"), []byte(fakeK6), 0o755))
 	must(t, os.WriteFile(filepath.Join(r.bin, "go"), []byte(fakeGo), 0o755))
