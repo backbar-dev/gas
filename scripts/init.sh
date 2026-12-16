@@ -191,6 +191,41 @@ if [[ $yes -ne 1 ]]; then
   [[ "$ok" =~ ^[Yy] ]] || fail "nothing has been changed"
 fi
 
+export NAME="$name" TITLE="$title" MODULE="$module" \
+  OWNER="$owner" IMAGE="ghcr.io/$(lc "$owner")/$(lc "$repo")" PREFIX="$prefix" DATA_CLASS="$data_class" \
+  CONTACT="$contact" CONTACT_EMAIL="$contact_email" ORGANISATION="$organisation" ZONE="$time_zone"
+# Ask the pinned reader to check the exact declaration before changing the copy.
+preview="$(mktemp -d)"
+trap 'rm -rf "$preview"' EXIT
+perl -0pe '
+  s{starterapp}{$ENV{NAME}}g;
+  my $title = $ENV{TITLE};
+  $title =~ s/\x27/\x27\x27/g;
+  s{Starter app}{$title}g;
+  s{^  class: none$}{  class: $ENV{DATA_CLASS}}m;
+' backbar.yaml >"$preview/backbar.yaml"
+cat >"$preview/check.go" <<'GO'
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/backbar-dev/circuit/backbar"
+)
+
+func main() {
+	data, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	if _, err := backbar.Parse(data); err != nil {
+		log.Fatal(err)
+	}
+}
+GO
+go run "$preview/check.go" "$preview/backbar.yaml"
+
 # Files that belong to the template, not to an app.
 # testdata/ holds the template's own checks.
 # A copy without testdata/, such as run-unsafe.sh's, has nothing to remove.
@@ -207,11 +242,8 @@ files=()
 while IFS= read -r -d '' f; do files+=("$f"); done < <(
   find . -type f \
     -not -path './.git/*' -not -path './internal/web/static/js/vendor/*' \
-    -not -name '*.png' -not -name '*.woff2' -not -name 'init.sh' -print0)
+    -not -name '*.png' -not -name '*.woff2' -not -name 'init.sh' -not -path './backbar.yaml' -print0)
 
-export NAME="$name" TITLE="$title" MODULE="$module" \
-  OWNER="$owner" IMAGE="ghcr.io/$(lc "$owner")/$(lc "$repo")" PREFIX="$prefix" DATA_CLASS="$data_class" \
-  CONTACT="$contact" CONTACT_EMAIL="$contact_email" ORGANISATION="$organisation" ZONE="$time_zone"
 # The script renames the module path wherever code names it, but a web
 # address such as https://github.com/backbar-dev/gas links to the
 # template itself, which the app's README names as its origin, so the script
@@ -220,16 +252,10 @@ perl -0pi -e '
   s{(?<!//)github\.com/backbar-dev/gas}{$ENV{MODULE}}g;
   s{starterapp_}{$ENV{PREFIX}_}g;
   s{starterapp}{$ENV{NAME}}g;
-  if ($ARGV eq "./backbar.yaml") {
-    my $title = $ENV{TITLE};
-    $title =~ s/\x27/\x27\x27/g;
-    s{Starter app}{$title}g;
-    s{^  class: none$}{  class: $ENV{DATA_CLASS}}m;
-  } else {
-    s{Starter app}{$ENV{TITLE}}g;
-  }
+  s{Starter app}{$ENV{TITLE}}g;
   s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g;
 ' "${files[@]}"
+cat "$preview/backbar.yaml" >backbar.yaml
 # Your details in the design docs and the brand.
 perl -pi -e 's{^contact: Your name$}{contact: $ENV{CONTACT}}; s{^decided-by: Your name$}{decided-by: $ENV{CONTACT}}' design-docs/_index.md
 perl -pi -e 's{^organisation: .*$}{organisation: $ENV{ORGANISATION}}; s{^contact_email: .*$}{contact_email: $ENV{CONTACT_EMAIL}}' brand/brand.yaml

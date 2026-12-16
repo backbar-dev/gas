@@ -16,6 +16,21 @@ fail() { echo "check-init-links: $*" >&2; exit 1; }
 
 copy() { mkdir "$1"; (cd "$root" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$1"; }
 
+# A refusal must leave the entire copy available for another attempt.
+copy "$work/original"
+copy "$work/retry"
+for invalid in rota--demo auth-portal longtitle; do
+  title=Rota
+  if [[ "$invalid" == longtitle ]]; then title="$(printf '%0201d' 0)"; fi
+  if (cd "$work/retry" && scripts/init.sh --offline --yes --name "$invalid" --title "$title" \
+    --module github.com/example-owner/rota --time-zone UTC \
+    --contact "Check Person" --contact-email check@example.org \
+    --organisation "Check Hospital" >"$work/retry.log" 2>&1); then
+    fail "init.sh accepted $invalid"
+  fi
+  diff -qr "$work/original" "$work/retry" || fail "init.sh changed the copy before refusing $invalid"
+done
+
 bad="$work/bad"
 copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
