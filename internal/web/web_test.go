@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/backbar-dev/circuit/backbar"
 	"github.com/backbar-dev/circuit/gateway"
 
 	"github.com/backbar-dev/gas/internal/config"
@@ -22,6 +23,11 @@ import (
 const origin = "https://starter.example.org"
 
 func newServer(t *testing.T, site Site) http.Handler {
+	t.Helper()
+	return testServer(t, site).Handler()
+}
+
+func testServer(t *testing.T, site Site) *Server {
 	t.Helper()
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -35,7 +41,17 @@ func newServer(t *testing.T, site Site) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return srv.Handler()
+	return srv
+}
+
+func TestDeclaredRoutes(t *testing.T) {
+	file, err := backbar.LoadDir(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := backbar.CheckRouter(testServer(t, Site{}).Routes(), file); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func get(h http.Handler, path, email, roles string) *httptest.ResponseRecorder {

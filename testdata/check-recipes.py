@@ -82,17 +82,21 @@ def main():
             m = re.match(r"\{\{/\* internal/web/templates/([a-z_]+\.html) \*/\}\}", b)
             write(os.path.join("internal", "web", "templates", m.group(1) if m else "rota.html"), b)
 
-    # A recipe that declares records adds them to app.yaml, and its matrix
-    # rows to design-docs/access-matrix.md, as an author would.
+    # Merge the documented fragments into the starter's declaration.
+    y_path = os.path.join(app, "backbar.yaml")
+    y = open(y_path).read()
     for lang, b in blocks:
-        if lang == "yaml" and b.startswith("records:\n"):
-            y_path = os.path.join(app, "app.yaml")
-            y = open(y_path).read()
-            if "\nrecords:\n" not in y:
-                print("FAIL app.yaml no longer has the records list the drafts recipe adds to")
-                sys.exit(1)
-            y = y.replace("\nrecords:\n", "\nrecords:\n" + b[len("records:\n"):], 1)
-            open(y_path, "w").write(y)
+        if lang == "yaml" and not b.startswith("    volumes:"):
+            for prefix in ("circuit:\n  records:\n", "roles:\n", "routes:\n"):
+                if b.startswith(prefix):
+                    if y.count("\n" + prefix) != 1:
+                        sys.exit(f"FAIL missing or ambiguous {prefix.strip()} in backbar.yaml")
+                    y = y.replace("\n" + prefix, "\n" + b, 1)
+                    break
+            else:
+                if not b.startswith(("directory:\n", "email:\n", "outbound:\n")):
+                    sys.exit(f"FAIL unknown declaration fragment {b!r}")
+                y += "\n" + b
         if lang == "markdown" and b.startswith("| "):
             m_path = os.path.join(app, "design-docs", "access-matrix.md")
             lines = open(m_path).read().split("\n")
@@ -100,17 +104,7 @@ def main():
             lines[last + 1:last + 1] = b.rstrip("\n").split("\n")
             open(m_path, "w").write("\n".join(lines))
 
-    # A recipe that declares roles adds them to app.yaml, as an author would,
-    # so that the routes naming them still generate.
-    for lang, b in blocks:
-        if lang == "yaml" and b.startswith("roles:\n"):
-            y_path = os.path.join(app, "app.yaml")
-            y = open(y_path).read()
-            if "\nroles:\n" not in y:
-                print("FAIL app.yaml no longer has the roles list the role recipe adds to")
-                sys.exit(1)
-            y = y.replace("\nroles:\n", "\nroles:\n" + b[len("roles:\n"):], 1)
-            open(y_path, "w").write(y)
+    open(y_path, "w").write(y)
 
     srv_path = os.path.join(web, "server.go")
     srv = open(srv_path).read()

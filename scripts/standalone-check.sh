@@ -25,10 +25,9 @@ IMAGE="${1:-app:ci}"
 ECHO_IMAGE="traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44"
 CURL_IMAGE="curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
 AUTHELIA_IMAGE="$(sed -n 's/^ *image: \(authelia\/authelia:.*\)$/\1/p' deploy/standalone/docker-compose.yml)"
-NAME="$(sed -n 's/^name: *//p' app.yaml)"
-SUB="$(sed -n 's/^subdomain: *//p' app.yaml)"
+NAME="$(sed -n 's/^name: *//p' backbar.yaml)"
 DOMAIN=standalone.internal
-APP_HOST="$SUB.$DOMAIN"
+APP_HOST="$NAME.$DOMAIN"
 PROJECT="standalone-check-$$"
 
 fail() { echo "standalone-check: FAIL: $*" >&2; exit 1; }

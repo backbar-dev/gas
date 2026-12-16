@@ -5,7 +5,7 @@
 #
 #   scripts/init.sh
 #
-# It asks for the app's name, title, address, data class, time zone and design, renames
+# It asks for the app's name, title, data class, time zone and design, renames
 # everything in one pass, removes the files that belong only to the
 # template, regenerates the Caddy snippet, connections and records pages and
 # the declaration, and runs the
@@ -13,7 +13,7 @@
 #
 # For CI and scripted use, every answer can be given as a flag. Put real
 # names in place of the examples, which the script refuses:
-#   scripts/init.sh --name rota --title "Rota" --subdomain rota \
+#   scripts/init.sh --name rota --title "Rota" \
 #     --module github.com/example-owner/rota --owner example-owner --repo rota \
 #     --codeowner example-approver --data-class none \
 #     --time-zone Australia/Melbourne --yes
@@ -47,12 +47,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-if [[ ! -f app.yaml ]] || ! grep -q '^name: starterapp$' app.yaml; then
-  echo "init.sh: this copy has already been initialised (app.yaml no longer names starterapp)." >&2
+if [[ ! -f backbar.yaml ]] || ! grep -q '^name: starterapp$' backbar.yaml; then
+  echo "init.sh: this copy has already been initialised (backbar.yaml no longer names starterapp)." >&2
   exit 1
 fi
 
-name="" title="" subdomain="" module="" owner="" repo="" codeowner="" data_class="" contact="" contact_email="" organisation="" pack="" yes=0 offline=0
+name="" title="" module="" owner="" repo="" codeowner="" data_class="" contact="" contact_email="" organisation="" pack="" yes=0 offline=0
 time_zone="${TIME_ZONE:-}"
 # The tests at the end must not inherit the zone from this shell.
 unset TIME_ZONE
@@ -60,7 +60,6 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --name) name="$2"; shift 2 ;;
     --title) title="$2"; shift 2 ;;
-    --subdomain) subdomain="$2"; shift 2 ;;
     --module) module="$2"; shift 2 ;;
     --owner) owner="$2"; shift 2 ;;
     --repo) repo="$2"; shift 2 ;;
@@ -114,13 +113,12 @@ else
   ask name "App name, used for the folder and service in the server repo (lower case, digits, hyphens)" "$(lc "$repo")"
 fi
 ask title "The app's name as people see it" ""
-ask subdomain "Subdomain the app is served at" "$name"
 ask module "Go module path" "github.com/$owner/$repo"
 # CODEOWNERS accepts a person or a team, never an organisation, so even a
 # repository under an organisation names the person who approves changes to
 # the app's data class, connections and compliance record. The script never
 # guesses that person from the owner's name.
-ask codeowner "GitHub username of the person who approves changes to app.yaml and compliance/" ""
+ask codeowner "GitHub username of the person who approves changes to backbar.yaml and compliance/" ""
 ask data_class "Most sensitive information the app will hold: none, personal or health" "none"
 ask contact "Your name, as the app's contact in its design docs" ""
 ask contact_email "The address people should write to about the app" ""
@@ -134,7 +132,6 @@ ask pack "The app's design: own for the app's own palette, or the pack for its r
 
 fail() { echo "init.sh: $*" >&2; exit 1; }
 [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || fail "the app name must be lower-case letters, digits and hyphens, starting with a letter"
-[[ "$subdomain" =~ ^[a-z][a-z0-9-]*$ ]] || fail "the subdomain must be one lower-case label"
 [[ -n "$title" && "$title" != *$'\n'* && "$title" != *'"'* ]] || fail "the title is required and must be one line without quotes"
 [[ "$module" =~ ^[a-z0-9.-]+(/[A-Za-z0-9._-]+)+$ ]] || fail "the module path must look like github.com/owner/repo"
 [[ "$owner" =~ ^[A-Za-z0-9-]+$ && "$repo" =~ ^[A-Za-z0-9._-]+$ ]] || fail "the GitHub owner and repository are required"
@@ -174,7 +171,7 @@ if [[ $yes -ne 1 ]]; then
   echo "The app will be set up as follows."
   echo "  Name:        $name"
   echo "  Title:       $title"
-  echo "  Address:     $subdomain.<the server's domain>"
+  echo "  Address:     $name.<the server's domain>"
   echo "  Module:      $module"
   echo "  Image:       ghcr.io/$(lc "$owner")/$(lc "$repo")"
   if [[ "$codeowner" == TODO ]]; then
@@ -194,6 +191,41 @@ if [[ $yes -ne 1 ]]; then
   [[ "$ok" =~ ^[Yy] ]] || fail "nothing has been changed"
 fi
 
+export NAME="$name" TITLE="$title" MODULE="$module" \
+  OWNER="$owner" IMAGE="ghcr.io/$(lc "$owner")/$(lc "$repo")" PREFIX="$prefix" DATA_CLASS="$data_class" \
+  CONTACT="$contact" CONTACT_EMAIL="$contact_email" ORGANISATION="$organisation" ZONE="$time_zone"
+# Ask the pinned reader to check the exact declaration before changing the copy.
+preview="$(mktemp -d)"
+trap 'rm -rf "$preview"' EXIT
+perl -0pe '
+  s{starterapp}{$ENV{NAME}}g;
+  my $title = $ENV{TITLE};
+  $title =~ s/\x27/\x27\x27/g;
+  s{Starter app}{$title}g;
+  s{^  class: none$}{  class: $ENV{DATA_CLASS}}m;
+' backbar.yaml >"$preview/backbar.yaml"
+cat >"$preview/check.go" <<'GO'
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/backbar-dev/circuit/backbar"
+)
+
+func main() {
+	data, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	if _, err := backbar.Parse(data); err != nil {
+		log.Fatal(err)
+	}
+}
+GO
+go run "$preview/check.go" "$preview/backbar.yaml"
+
 # Files that belong to the template, not to an app.
 # testdata/ holds the template's own checks.
 # A copy without testdata/, such as run-unsafe.sh's, has nothing to remove.
@@ -210,11 +242,8 @@ files=()
 while IFS= read -r -d '' f; do files+=("$f"); done < <(
   find . -type f \
     -not -path './.git/*' -not -path './internal/web/static/js/vendor/*' \
-    -not -name '*.png' -not -name '*.woff2' -not -name 'init.sh' -print0)
+    -not -name '*.png' -not -name '*.woff2' -not -name 'init.sh' -not -path './backbar.yaml' -print0)
 
-export NAME="$name" TITLE="$title" SUBDOMAIN="$subdomain" MODULE="$module" \
-  OWNER="$owner" IMAGE="ghcr.io/$(lc "$owner")/$(lc "$repo")" PREFIX="$prefix" DATA_CLASS="$data_class" \
-  CONTACT="$contact" CONTACT_EMAIL="$contact_email" ORGANISATION="$organisation" ZONE="$time_zone"
 # The script renames the module path wherever code names it, but a web
 # address such as https://github.com/backbar-dev/gas links to the
 # template itself, which the app's README names as its origin, so the script
@@ -224,11 +253,9 @@ perl -0pi -e '
   s{starterapp_}{$ENV{PREFIX}_}g;
   s{starterapp}{$ENV{NAME}}g;
   s{Starter app}{$ENV{TITLE}}g;
-  s{^subdomain: starter$}{subdomain: $ENV{SUBDOMAIN}}m;
-  s{^data_class: none$}{data_class: $ENV{DATA_CLASS}}m;
-  # The handover validator and its test need the literal template image.
-  s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g unless $ARGV =~ m{^\./cmd/handover/};
+  s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g;
 ' "${files[@]}"
+cat "$preview/backbar.yaml" >backbar.yaml
 # Your details in the design docs and the brand.
 perl -pi -e 's{^contact: Your name$}{contact: $ENV{CONTACT}}; s{^decided-by: Your name$}{decided-by: $ENV{CONTACT}}' design-docs/_index.md
 perl -pi -e 's{^organisation: .*$}{organisation: $ENV{ORGANISATION}}; s{^contact_email: .*$}{contact_email: $ENV{CONTACT_EMAIL}}' brand/brand.yaml
@@ -242,13 +269,9 @@ else
 fi
 
 mv deploy/apps/starterapp "deploy/apps/$name"
-# An app with no website (site: false in app.yaml) has no snippet.
 [[ -f deploy/apps/$name/starterapp.caddy ]] && mv "deploy/apps/$name/starterapp.caddy" "deploy/apps/$name/$name.caddy"
 # The example sender names the app, not the template.
-perl -pi -e 's{^#EMAIL_FROM=.* <starter\@example\.org>$}{#EMAIL_FROM=$ENV{TITLE} <$ENV{SUBDOMAIN}\@example.org>}' "deploy/apps/$name/.env.example"
-# The standalone profile names the app's address by its subdomain.
-perl -pi -e 's{\bstarter\.(?=<DOMAIN|CHANGE_ME)}{$ENV{SUBDOMAIN}.}g' \
-  deploy/standalone/.env.example deploy/standalone/app.env.example docs/STANDALONE.md
+perl -pi -e 's{^#EMAIL_FROM=.* <starter\@example\.org>$}{#EMAIL_FROM=$ENV{TITLE} <$ENV{NAME}\@example.org>}' "deploy/apps/$name/.env.example"
 # The app's time zone, which the platform owner copies into the server's
 # settings with the rest, and which make run uses.
 perl -pi -e 's{^#?TIME_ZONE=.*$}{TIME_ZONE=$ENV{ZONE}}' "deploy/apps/$name/.env.example"
@@ -267,7 +290,7 @@ if [[ "$pack" != own ]]; then
 fi
 
 echo "Regenerating the Caddy snippet, the connections page, the records page and the declaration."
-if ! grep -Eq '^site:[[:space:]]*false' app.yaml; then
+if ! grep -Eq '^site:[[:space:]]*false' backbar.yaml; then
   go run ./cmd/server -caddy > "deploy/apps/$name/$name.caddy"
 fi
 go run ./cmd/server -connections > design-docs/connections.md

@@ -34,7 +34,7 @@ app over a static site, and how the template relates to the kit.
 already has and the checks it already passes.
 [Steering the assistant](steering-the-assistant.md) explains how `AGENTS.md`
 and the decisions checklist keep the assistant inside the platform's rules.
-[The manifest](the-manifest.md) covers `app.yaml`, where the app declares its
+[The manifest](the-manifest.md) covers `backbar.yaml`, where the app declares its
 roles, the class of information it holds and every outside service it
 talks to. [From the repository to a server](from-the-repository-to-a-server.md)
 follows an app from its first push to the department's server, and covers

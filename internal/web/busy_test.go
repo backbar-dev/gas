@@ -1,6 +1,7 @@
 package web
 
 import (
+	"html"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,7 @@ func TestBusyPageNamesTheAppAndNeedsNoStore(t *testing.T) {
 	w := httptest.NewRecorder()
 	srv.busy(w, httptest.NewRequest(http.MethodGet, "/notes", nil),
 		"Starter app has more requests than it can answer at the moment. Please try again in a few seconds.")
-	body := w.Body.String()
+	body := html.UnescapeString(w.Body.String())
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status %d", w.Code)
 	}

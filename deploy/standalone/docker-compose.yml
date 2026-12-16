@@ -164,7 +164,7 @@ networks:
   edge: {}
   auth: {}
   # internal: no route to the internet. An app that lists outside services
-  # under outbound in app.yaml needs a second network that has one.
+  # under outbound in backbar.yaml needs a second network that has one.
   app:
     internal: true
 

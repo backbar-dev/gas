@@ -1,0 +1,34 @@
+backbar: 1
+name: starterapp
+title: 'Starter app'
+site:
+  health:
+    command: [CMD, /app, -healthcheck]
+data:
+  class: none
+storage:
+  - path: /data
+    kind: data
+    backup: sqlite
+roles:
+  - name: admin
+    label: Administrator
+routes:
+  - {path: /, methods: [GET], who: public}
+  - {path: /brand/**, methods: [GET], who: public}
+  - {path: /privacy, methods: [GET], who: public}
+  - {path: /static/**, methods: [GET], who: public}
+  - {path: /notes, methods: [GET, POST], who: user}
+  - {path: /admin, methods: [GET], who: admin}
+circuit:
+  records:
+    - table: notes
+      label: Shared notes
+      read: public
+      change: public
+      reason: The starter's notes are shared with everyone who can sign in, and do not record who wrote them
+  libraries:
+    - module: gopkg.in/yaml.v3
+      purpose: Reads brand/brand.yaml
+    - module: github.com/backbar-dev/label
+      purpose: The brand pack contract and the shared fonts, which make pack and make generate use

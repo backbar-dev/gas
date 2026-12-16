@@ -1,2 +1,2 @@
-perl -0pi -e 's{^data_class: none$}{data_class: personal}m' app.yaml
+perl -0pi -e 's{^  class: none$}{  class: personal}m' backbar.yaml
 rm design-docs/privacy.md

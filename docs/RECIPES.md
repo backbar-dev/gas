@@ -2,6 +2,7 @@
 
 Worked examples of the changes an app most often needs. Each one follows the
 rules in `AGENTS.md`, and each one compiles as written. After any of them,
+merge the examples into the existing lists in `backbar.yaml`, then
 run `make test`, `make lint` and `make generate`, and commit what changed.
 
 ## A page for signed-in people
@@ -11,6 +12,11 @@ Register the route with its access level in `Routes`
 
 ```go
 rt.HandleFunc("GET /rota", access.Role("user"), s.rota)
+```
+
+```yaml
+routes:
+  - {path: /rota, methods: [GET], who: user}
 ```
 
 Write the handler in a file named after the area of the site, such as
@@ -47,7 +53,7 @@ and as someone who should not.
 
 ## A page for one role
 
-Declare the role under `roles` in `app.yaml`, with the label the sign-in
+Declare the role under `roles` in `backbar.yaml`, with the label the sign-in
 service's administrator will see:
 
 ```yaml
@@ -62,6 +68,11 @@ Then name it on the route:
 
 ```go
 rt.HandleFunc("GET /reports", access.Role("reviewer"), s.reports)
+```
+
+```yaml
+routes:
+  - {path: /reports, methods: [GET], who: reviewer}
 ```
 
 The sign-in service's administrator decides who holds each role, on the
@@ -81,6 +92,12 @@ Give actions with a narrower level their own prefix:
 ```go
 rt.HandleFunc("GET /cases/{id}", access.Role("user"), s.showCase)
 rt.HandleFunc("POST /selection/{id}", access.Role("coordinator"), s.setSelection)
+```
+
+```yaml
+routes:
+  - {path: /cases/**, methods: [GET], who: user}
+  - {path: /selection/**, methods: [POST], who: coordinator}
 ```
 
 ## A change to the database
@@ -147,7 +164,7 @@ the app has its own first page. Then remove them in one change:
    `render.go` for the app's own htmx responses.
 2. Delete `internal/store/notes.go` and the notes tests in
    `internal/store/store_test.go` and `internal/web/web_test.go`.
-3. Remove the `notes` entry under `records` in `app.yaml`, the `note.*` rows
+3. Remove the `notes` entry under `circuit.records` in `backbar.yaml`, the `note.*` rows
    in `design-docs/access-matrix.md`, and their requests in `matrixActions`
    in `internal/web/access_matrix_test.go`.
 4. Remove the links to `/notes` from `layout.html` and `home.html`, and the
@@ -158,7 +175,7 @@ the app has its own first page. Then remove them in one change:
    `cmd/seed/main.go` marked "The notes", and in `seedPlanData` in
    `internal/web/plans_test.go`, which `TestQueryPlans` reads its plans on.
    The template's own tests of the notes in `perf/plantest/` and
-   `perf/perftest/` skip, saying why, once `app.yaml` declares no notes.
+   `perf/perftest/` skip, saying why, once `backbar.yaml` declares no notes.
 5. Add a migration, such as `internal/store/migrations/0002_drop_notes.sql`,
    whose first line is
    `-- destroys-data: the starter's demo notes, which this app never used`
@@ -183,17 +200,18 @@ describes the template rather than the app.
 ## Records that belong to one person
 
 The starter's notes are shared: everyone who can sign in reads them all, and
-`app.yaml` declares them `public` under `records`. When a record belongs to
+`backbar.yaml` declares them `public` under `circuit.records`. When a record belongs to
 one person, declare its table there as well, with who may read it and who may
 change it, and agree both rules with the author first:
 
 ```yaml
-records:
-  - table: drafts
-    label: Drafts
-    owner: owner_email
-    read: private
-    change: private
+circuit:
+  records:
+    - table: drafts
+      label: Drafts
+      owner: owner_email
+      read: private
+      change: private
 ```
 
 `private` admits only the person who added the record. `managed:admin` would
@@ -294,6 +312,12 @@ The routes, in `Routes`:
 rt.HandleFunc("GET /drafts", access.Role("user"), s.drafts)
 rt.HandleFunc("POST /drafts", access.Role("user"), s.addDraft)
 rt.HandleFunc("POST /drafts/{id}/delete", access.Role("user"), s.deleteDraft)
+```
+
+```yaml
+routes:
+  - {path: /drafts, methods: [GET, POST], who: user}
+  - {path: /drafts/**, methods: [POST], who: user}
 ```
 
 The handlers ask `s.own` before each call. `s.refuse` answers a draft that
@@ -434,7 +458,7 @@ func init() {
 ```
 
 Run `make generate`, which adds the drafts to `design-docs/records.md`.
-Storing who owns a record stores their email address, so set `data_class` to
+Storing who owns a record stores their email address, so set `data.class` to
 `personal` and fill in the privacy pages.
 
 Work that genuinely reads across everyone's records, such as a count on the
@@ -456,14 +480,15 @@ record as `read_flag`. A record whose column holds 1 may be read by everyone
 who may open the page, and stays its author's to change:
 
 ```yaml
-records:
-  - table: articles
-    label: Articles
-    owner: author_email
-    read: private
-    change: private
-    read_flag: published
-    reason: An article its author has published is open to everyone who uses the app
+circuit:
+  records:
+    - table: articles
+      label: Articles
+      owner: author_email
+      read: private
+      change: private
+      read_flag: published
+      reason: An article its author has published is open to everyone who uses the app
 ```
 
 `internal/store/migrations/0004_articles.sql`:
@@ -553,6 +578,12 @@ The routes and handlers:
 rt.HandleFunc("GET /articles", access.Role("user"), s.articles)
 rt.HandleFunc("POST /articles", access.Role("user"), s.addArticle)
 rt.HandleFunc("POST /articles/{id}/publish", access.Role("user"), s.publishArticle)
+```
+
+```yaml
+routes:
+  - {path: /articles, methods: [GET, POST], who: user}
+  - {path: /articles/**, methods: [POST], who: user}
 ```
 
 ```go
@@ -687,13 +718,14 @@ the identity from every public request, so a suggestion never records who
 sent it and the table has no owner column:
 
 ```yaml
-records:
-  - table: suggestions
-    label: Suggestions
-    read: role:admin
-    change: role:admin
-    create: public
-    reason: Anyone who opens the page may send a suggestion, signed in or not
+circuit:
+  records:
+    - table: suggestions
+      label: Suggestions
+      read: role:admin
+      change: role:admin
+      create: public
+      reason: Anyone who opens the page may send a suggestion, signed in or not
 ```
 
 `internal/store/migrations/0005_suggestions.sql`:
@@ -767,6 +799,12 @@ site rather than for one person:
 ```go
 rt.HandleFunc("POST /suggest", access.Public("anyone may send a suggestion"), s.suggest)
 rt.HandleFunc("GET /admin/suggestions", access.Role(AdminRole), s.suggestions)
+```
+
+```yaml
+routes:
+  - {path: /suggest, methods: [POST], who: public}
+  - {path: /admin/suggestions, methods: [GET], who: admin}
 ```
 
 ```go
@@ -888,16 +926,17 @@ narrow the parent's and never widen them, so internal notes could add
 `read: role:admin` and `change: role:admin`:
 
 ```yaml
-records:
-  - table: requests
-    label: Requests
-    owner: requester_email
-    read: managed:admin
-    change: managed:admin
-  - table: comments
-    label: Comments
-    child_of: requests
-    parent: request_id
+circuit:
+  records:
+    - table: requests
+      label: Requests
+      owner: requester_email
+      read: managed:admin
+      change: managed:admin
+    - table: comments
+      label: Comments
+      child_of: requests
+      parent: request_id
 ```
 
 The parent column must reference the parent's key, or the app refuses to
@@ -1029,6 +1068,11 @@ The routes, in `Routes`:
 ```go
 rt.HandleFunc("GET /requests/{id}", access.Role("user"), s.request)
 rt.HandleFunc("POST /requests/{id}/comments", access.Role("user"), s.addComment)
+```
+
+```yaml
+routes:
+  - {path: /requests/**, methods: [GET, POST], who: user}
 ```
 
 The handlers. The request's key comes from the path, never from the form,
@@ -1185,12 +1229,13 @@ of equipment or the rooms a booking can name. Everyone who opens the app
 reads the whole list, and only administrators add to it or change it:
 
 ```yaml
-records:
-  - table: categories
-    label: Categories
-    read: public
-    change: role:admin
-    reason: Everyone sees the categories, and only administrators add or rename them
+circuit:
+  records:
+    - table: categories
+      label: Categories
+      read: public
+      change: role:admin
+      reason: Everyone sees the categories, and only administrators add or rename them
 ```
 
 The table has no owner column, because a category belongs to nobody.
@@ -1277,6 +1322,12 @@ The list is for everyone who signs in, and adding to it is under `/admin/`:
 ```go
 rt.HandleFunc("GET /categories", access.Role("user"), s.categories)
 rt.HandleFunc("POST /admin/categories", access.Role(AdminRole), s.addCategory)
+```
+
+```yaml
+routes:
+  - {path: /categories, methods: [GET], who: user}
+  - {path: /admin/categories, methods: [POST], who: admin}
 ```
 
 ```go
@@ -1396,14 +1447,15 @@ one place an owner may come from a form, so the table says so:
 they name, and `recorded_by` names the column that keeps who added it:
 
 ```yaml
-records:
-  - table: loans
-    label: Loans
-    owner: borrower_email
-    read: managed:admin
-    change: role:admin
-    create: on_behalf:admin
-    recorded_by: lent_by
+circuit:
+  records:
+    - table: loans
+      label: Loans
+      owner: borrower_email
+      read: managed:admin
+      change: role:admin
+      create: on_behalf:admin
+      recorded_by: lent_by
 ```
 
 Never use `Unrestricted`'s `CreateFor` with an address from a form instead.
@@ -1489,6 +1541,12 @@ func (s *Store) Loans(ctx context.Context, scope ownership.Scope) ([]Loan, error
 ```go
 rt.HandleFunc("GET /loans", access.Role("user"), s.loans)
 rt.HandleFunc("POST /admin/loans", access.Role(AdminRole), s.lend)
+```
+
+```yaml
+routes:
+  - {path: /loans, methods: [GET], who: user}
+  - {path: /admin/loans, methods: [POST], who: admin}
 ```
 
 The handler takes the grant from `CreateOnBehalf`, with the address from
@@ -1758,12 +1816,13 @@ The reservations belong to the person who made them, and administrators
 read them all:
 
 ```yaml
-records:
-  - table: reservations
-    label: Reservations
-    owner: owner_email
-    read: managed:admin
-    change: managed:admin
+circuit:
+  records:
+    - table: reservations
+      label: Reservations
+      owner: owner_email
+      read: managed:admin
+      change: managed:admin
 ```
 
 `internal/store/migrations/0009_reservations.sql`. The room is a name here
@@ -1923,6 +1982,12 @@ has the same access level:
 rt.HandleFunc("GET /reservations", access.Role("user"), s.reservations)
 rt.HandleFunc("POST /reservations", access.Role("user"), s.reserve)
 rt.HandleFunc("GET /reservations/calendar.ics", access.Role("user"), s.reservationsCalendar)
+```
+
+```yaml
+routes:
+  - {path: /reservations, methods: [GET, POST], who: user}
+  - {path: /reservations/calendar.ics, methods: [GET], who: user}
 ```
 
 `internal/web/reservations.go`. A refused booking shows the form again with
@@ -2510,17 +2575,16 @@ expected.
 
 ## Calling an outside service
 
-Declare the service in `app.yaml`, with what it is for and what it receives:
+Declare the service in `backbar.yaml`, with what it is for and what it receives:
 
 ```yaml
 outbound:
   - host: api.example.org
     purpose: Looks up the opening hours of each library branch
-    data: The branch names, without any details of who asked
 ```
 
 Then call it through the server's client, `s.http`, which refuses any host
-not in `app.yaml`:
+not in `backbar.yaml`:
 
 ```go
 package web
@@ -2569,7 +2633,7 @@ it in `internal/config/config.go`, and send it as a header on the request.
 Run `make generate` to update the connections page in the design docs.
 
 If a library wants an `*http.Client`, give it `s.http`. Declare every
-third-party library under `libraries` in `app.yaml`, with what it is for;
+third-party library under `circuit.libraries` in `backbar.yaml`, with what it is for;
 `make lint` fails on an undeclared one. A library that makes its own
 connections and cannot take `s.http` is a question for the platform owner.
 
@@ -2580,13 +2644,11 @@ loopback address a test server would use.
 
 ## Sending email
 
-Declare it in `app.yaml`:
+Declare it in `backbar.yaml`:
 
 ```yaml
 email:
-  smtp_host: email-smtp.ap-southeast-2.amazonaws.com
   purpose: Tells the rota coordinator when a swap is requested
-  data: The names on the swap and a link to it
 ```
 
 Then send through `s.mail`:
@@ -2624,11 +2686,11 @@ to the demonstration's captured inbox, see "Email through the job queue".
 Group membership is set in the sign-in service, and the app never keeps a
 copy. For work done when nobody is signed in, such as a weekly email to a
 group, the app reads the group's members from the sign-in service at the
-moment it needs them. List the group in `app.yaml`:
+moment it needs them. List the group in `backbar.yaml`:
 
 ```yaml
-members:
-  - starterapp_coordinators
+directory:
+  - group: starterapp_coordinators
 ```
 
 Then read the members through `s.members` and send each person their own
@@ -2673,20 +2735,18 @@ the group does not exist yet, not that the group is empty, so report it
 rather than sending to nobody. Never fall back to a list of addresses kept
 anywhere else.
 
-Run `make generate` after changing `members`, and tell the platform owner:
+Run `make generate` after changing `directory`, and tell the platform owner:
 the gateway must be told which groups the app may read, and the app needs a
 token, as `docs/DEPLOYING.md` describes. Until then, `s.members` answers
 `gateway.ErrMembersNotConfigured`. Locally, it always does.
 
 ## Receiving a webhook
 
-Declare the sender in `app.yaml`:
+Declare the sender in `backbar.yaml`:
 
 ```yaml
-webhooks:
-  - path: /hooks/github
-    from: GitHub
-    purpose: Rebuilds the handbook when its source changes
+routes:
+  - {path: /hooks/github, methods: [POST], who: webhook}
 ```
 
 The handler needs the database and the secret, which do not exist while

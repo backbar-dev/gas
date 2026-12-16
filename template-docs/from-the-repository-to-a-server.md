@@ -59,7 +59,7 @@ such as `AGENTS.md`, the docs and the starter code, are never updated.
 
 ## An app with sensitive information
 
-An app whose manifest says `data_class: health` may be deployed and shown as
+An app whose manifest sets `data.class` to `health` may be deployed and shown as
 a prototype. Before real sensitive information goes in, the server
 must meet the platform's tripwire, and the app's compliance record must say
 so, as [the manifest](the-manifest.md) describes.

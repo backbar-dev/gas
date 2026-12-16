@@ -14,7 +14,7 @@ page sets out what each of you does.
    for, who uses it and who decides its rules. If the app holds personal or
    health information, `design-docs/privacy.md` and the `/privacy` page must
    say what it holds and for how long.
-3. **Check `app.yaml`.** The data class must be honest, and every outside
+3. **Check `backbar.yaml`.** The data class must be honest, and every outside
    service the app talks to must be listed.
 4. **Check who can pull the image.** Run `make image-access`. An image
    from a public repository is public, and the server pulls it without
@@ -24,27 +24,10 @@ page sets out what each of you does.
    access to the package (on GitHub: Packages, then the image, then Package
    settings) so that the server's update bot can see new builds. An image
    in the same organisation as the server's token needs no extra access.
-5. **Fill in the answers, then hand the app over.** Open
-   `handover.answers.yaml` and say who should hold each of the app's roles,
-   such as the user role for everyone at example.org and the admin role for
-   you. List each outside account the app uses, with its provider, its
-   purpose and the setting names that hold its credential, and add any note
-   the platform owner should read. `make handover` refuses an answer that
-   begins with `TODO`, so replace each one. Once CI has passed on `main`,
-   run `make handover`. The command asks GHCR for the digest of
-   `ghcr.io/<owner>/<repo>:main`, which needs `docker` or `crane`; to give the
-   digest yourself, run `IMAGE_DIGEST=sha256:<digest> make handover`. The
-   command writes `handover.json`, which holds the image pinned by digest,
-   the app's declaration, the server bundle from `deploy/apps/<name>/`, the
-   address, the setting names from `.env.example`, and your answers. Send
-   `handover.json` to the platform owner.
-
-Never send a secret by email or chat, and never write one in
-`handover.answers.yaml`. The handover holds setting names and placeholders
-only, and `make handover` refuses any `.env.example` line, commented or not,
-that gives a credential a value. The platform owner enters the values on the
-server, or you hand them over in person. CI runs `scripts/handover-check.sh`
-against the platform's own `register-app.py`.
+5. **Hand over the declaration.** Give the platform owner the reviewed
+   `backbar.yaml` and the image reference pinned by digest. Explain which
+   roles people need. The platform owner records the decisions for each
+   copy in `backbar-decisions.yaml`. Keep credentials out of both files.
 
 ## What the platform owner does
 
@@ -53,16 +36,10 @@ These steps run in the server repo, as the scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
 server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
 
-1. **Add the app.** In the server repo, run
-   `python3 scaffold/scripts/server/register-app.py handover.json` with the
-   `handover.json` the author sent, kept outside `apps/`. The script checks
-   the file, writes `apps/<name>/` with the image pinned by digest and the
-   author's answers in `accounts.yaml`, and lists the steps that remain. With
-   `--check`, the script checks the file and writes nothing. Review the files
-   the script wrote, then add `- apps/<name>/docker-compose.yml` to the `include:` list
-   in the root `docker-compose.yml`. If the image is private, the server must
-   be signed in to GHCR before the first deploy, as "A private image" below
-   describes.
+1. **Check the app.** Check the declaration and the decisions for this
+   copy together with the matching Machine release. Confirm the image digest
+   and the address for this copy. Wait for the supported server release
+   before registration or deployment.
 2. **Render the routes.** Run
    `bash scaffold/docker/render-caddy-routes.sh && git add .generated`. The
    app's `.caddy` file is generated from its routes, so it is copied as it
@@ -86,7 +63,7 @@ server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-worki
 6. **Roles.** Once the app is deployed, the sign-in service's admin pages
    list it with the roles from its snippet. Give each role to the people the
    author named: a domain group, a list or named people.
-7. **Group members.** If `app.yaml` lists groups under `members`, the
+7. **Group members.** If `backbar.yaml` lists groups under `directory`, the
    app's snippet carries a `scaffold-members` line, and the route renderer
    adds the app to the gateway's list of readers by itself. The only secret
    is a token shared by the app and the gateway (the name upper-cased, with
@@ -160,7 +137,7 @@ gh attestation verify oci://ghcr.io/<owner>/<repo>:main --owner <owner> \
 
 ### An app with sensitive information
 
-If `app.yaml` says `data_class: health`, the app shows a prototype banner on
+If `backbar.yaml` says `data: {class: health}`, the app shows a prototype banner on
 every page until `compliance/health-attestation.md` exists in its
 repository. Before real sensitive information goes in, the server must
 meet the tripwire in its compliance pack: hosting in the jurisdiction the server's compliance pack requires, TOTP for

@@ -16,6 +16,21 @@ fail() { echo "check-init-links: $*" >&2; exit 1; }
 
 copy() { mkdir "$1"; (cd "$root" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$1"; }
 
+# A refusal must leave the entire copy available for another attempt.
+copy "$work/original"
+copy "$work/retry"
+for invalid in rota--demo auth-portal longtitle; do
+  title=Rota
+  if [[ "$invalid" == longtitle ]]; then title="$(printf '%0201d' 0)"; fi
+  if (cd "$work/retry" && scripts/init.sh --offline --yes --name "$invalid" --title "$title" \
+    --module github.com/example-owner/rota --time-zone UTC \
+    --contact "Check Person" --contact-email check@example.org \
+    --organisation "Check Hospital" >"$work/retry.log" 2>&1); then
+    fail "init.sh accepted $invalid"
+  fi
+  diff -qr "$work/original" "$work/retry" || fail "init.sh changed the copy before refusing $invalid"
+done
+
 bad="$work/bad"
 copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
@@ -25,7 +40,7 @@ if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   fail "init.sh accepted the time zone Australia/Nowhere"
 fi
 grep -q 'time zone must be named' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the time zone without saying why"; }
-grep -q '^name: starterapp$' "$bad/app.yaml" || fail "init.sh changed the copy before refusing the time zone"
+grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the copy before refusing the time zone"
 
 rm -rf "$bad"; copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
@@ -35,7 +50,7 @@ if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   fail "init.sh accepted the design plaid"
 fi
 grep -q 'design must be own' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the design without saying why"; }
-grep -q '^name: starterapp$' "$bad/app.yaml" || fail "init.sh changed the copy before refusing the design"
+grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the copy before refusing the design"
 
 app="$work/app"
 copy "$app"

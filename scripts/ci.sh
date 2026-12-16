@@ -4,7 +4,7 @@
 # It runs the checks in the order CI does and stops at the first failure.
 # Checks that need Docker (gitleaks, the image, the locked-down probe,
 # kitgate and the standalone profile) are skipped, with a message, when Docker is not running; CI still
-# runs them. kitmutate runs only when app.yaml declares records, and takes a
+# runs them. kitmutate runs only when backbar.yaml declares records, and takes a
 # minute or two, so set SKIP_MUTATE=1 to leave it out.
 set -euo pipefail
 
@@ -39,8 +39,8 @@ step "Tests with the race detector"
 go vet ./...
 PERF_HARNESS=1 go test -tags kittest -race -count=1 ./...
 
-step "The handover file is one the platform accepts"
-scripts/handover-check.sh
+step "Check the embedded declaration and registered routes"
+go test -count=1 -run '^(TestEmbeddedManifest|TestDeclaredRoutes)$' . ./internal/web
 
 step "The previous release on this release's migrations (kitcompat)"
 if git rev-parse --verify --quiet "origin/main^{commit}" >/dev/null; then
@@ -103,7 +103,7 @@ fi
 
 if [[ "${SKIP_MUTATE:-}" == 1 ]]; then
   skip "kitmutate (SKIP_MUTATE=1 was set)"
-elif grep -q '^records:' app.yaml; then
+elif grep -Eq '^[[:space:]]*records:' backbar.yaml; then
   step "The access matrix catches a missing check on every table and operation (kitmutate -ops)"
   go run "$KIT/cmd/kitmutate@$KIT_VERSION" -ops .
 fi

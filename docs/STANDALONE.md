@@ -32,7 +32,7 @@ and the template's CI runs it on every change to the template.
 
 1. **Prepare the host.** Any Linux host with Docker Engine and Compose
    v2.24 or later will do. Point two DNS names at the host:
-   `starter.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
+   `starterapp.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
    ports 80 and 443.
 2. **Copy the files.** Copy `deploy/standalone/` and
    `deploy/apps/starterapp/` from the app's repository to the host, side by
@@ -50,7 +50,7 @@ and the template's CI runs it on every change to the template.
    Set `DOMAIN` and `ACME_EMAIL` in `.env`. Replace each value in
    `authelia.env` with the output of `openssl rand -hex 32`, and keep a copy
    in the password manager. Set `PUBLIC_URL` in `app.env` to
-   `https://starter.<DOMAIN>`.
+   `https://starterapp.<DOMAIN>`.
 4. **Pin the app's image.** In `docker-compose.yml`, replace
    `image: ghcr.io/OWNER/REPO:main` with the image pinned by its digest,
    which `docker buildx imagetools inspect ghcr.io/OWNER/REPO:main` shows. If
@@ -105,7 +105,7 @@ to read and change everything the app holds.
 A group in `users.yml` gives the role of that name in every app on the host
 that declares it. If two apps on one host need different administrators, run
 a separate Authelia for each app, or give the roles different names in each
-app's `app.yaml`.
+app's `backbar.yaml`.
 
 ## Moving the data
 

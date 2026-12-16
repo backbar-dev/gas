@@ -1,3 +1,3 @@
-perl -0pi -e 's{^data_class: none$}{data_class: health}m' app.yaml
+perl -0pi -e 's{^  class: none$}{  class: health}m' backbar.yaml
 # The declaration carries the data class, so an author regenerates it.
 go run ./cmd/server -declaration > deploy/declaration.json

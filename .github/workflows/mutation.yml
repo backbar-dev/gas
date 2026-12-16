@@ -1,5 +1,5 @@
 # The mutation run. The app's tests run once for each table declared under
-# records in app.yaml, with the kit's checks on that table switched off, and
+# records in backbar.yaml, with the kit's checks on that table switched off, and
 # each run must fail design-docs/access-matrix.md. A run that passes means the
 # matrix would not notice if the app forgot its checks on that table.
 #
@@ -21,7 +21,7 @@ permissions: {}
 
 jobs:
   mutation:
-    uses: backbar-dev/circuit/.github/workflows/app-mutation.yml@d9b26188959745c54aad98b651c7fab3fc8bd5ee # v0.33.0
+    uses: backbar-dev/circuit/.github/workflows/app-mutation.yml@ba10e9d353b0197744265bef391f7217659b20d2 # v0.35.1
     permissions:
       contents: read
     # Also switch off each operation on each table in turn (read, list,
