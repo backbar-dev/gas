@@ -79,7 +79,7 @@ the browser check.
 
 | Path | Holds |
 |---|---|
-| `app.yaml` | The app's name, address, data class and every outside connection |
+| `backbar.yaml` | The app's name, address, data class and every outside connection |
 | `internal/web/server.go` | Every route, each with its access level |
 | `internal/web/templates/`, `static/` | Pages, styles and Alpine components |
 | `internal/store/` | SQLite access and numbered migrations |
@@ -155,7 +155,7 @@ it on your computer.
 
 ## Data class
 
-Set `data_class` in `app.yaml` honestly. A `personal` app holds information
+Set `data.class` in `backbar.yaml` honestly. A `personal` app holds information
 about identifiable people and needs a privacy page. A `health` app holds
 sensitive information about identifiable people, such as health records.
 Until its safeguards are recorded in `compliance/`, every page carries a

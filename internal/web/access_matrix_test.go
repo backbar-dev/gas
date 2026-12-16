@@ -39,7 +39,7 @@ var matrixActions = map[string]testkit.Action{
 
 // matrixSeeds adds one record owned by owner to each table, with marker in
 // the text the app shows, and returns its key. Add an entry for each table
-// declared under records in app.yaml. owner holds, besides their own roles,
+// declared under circuit.records in backbar.yaml. owner holds, besides their own roles,
 // every role the table's rules name, so a seed through owner.Context passes
 // the same check as the page, even on a table only administrators change.
 var matrixSeeds = map[string]func(t *testing.T, st *store.Store, owner testkit.Identity, marker string) string{
@@ -57,7 +57,7 @@ var matrixSeeds = map[string]func(t *testing.T, st *store.Store, owner testkit.I
 	},
 }
 
-// matrixChildSeeds adds one record to a child table (child_of in app.yaml)
+// matrixChildSeeds adds one record to a child table (child_of under circuit.records in backbar.yaml)
 // under the parent record whose key is parentKey, added by owner, with
 // marker in the text the app shows, and returns its key. Add an entry for
 // each child table; see "Records that belong to another record" in

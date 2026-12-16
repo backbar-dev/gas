@@ -25,7 +25,7 @@ if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   fail "init.sh accepted the time zone Australia/Nowhere"
 fi
 grep -q 'time zone must be named' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the time zone without saying why"; }
-grep -q '^name: starterapp$' "$bad/app.yaml" || fail "init.sh changed the copy before refusing the time zone"
+grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the copy before refusing the time zone"
 
 rm -rf "$bad"; copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
@@ -35,7 +35,7 @@ if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
   fail "init.sh accepted the design plaid"
 fi
 grep -q 'design must be own' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the design without saying why"; }
-grep -q '^name: starterapp$' "$bad/app.yaml" || fail "init.sh changed the copy before refusing the design"
+grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the copy before refusing the design"
 
 app="$work/app"
 copy "$app"

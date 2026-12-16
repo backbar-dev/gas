@@ -8,9 +8,6 @@ permissions: {}
 
 jobs:
   handover:
-    # make handover writes the file the platform owner registers the app
-    # from. This job runs Machine's own check on it, so a change to either
-    # side that breaks the format fails here (scripts/handover-check.sh).
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,12 +18,12 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: scripts/handover-check.sh
+      - run: go test -count=1 -run '^(TestEmbeddedManifest|TestDeclaredRoutes)$' . ./internal/web
 
   ci:
     # The platform's checks, container probe and image publishing. Renovate
     # proposes updates to this pin; a person merges them.
-    uses: backbar-dev/circuit/.github/workflows/app-ci.yml@d9b26188959745c54aad98b651c7fab3fc8bd5ee # v0.33.0
+    uses: backbar-dev/circuit/.github/workflows/app-ci.yml@39e78eb929c2d26bb0586a746bce288d6429540f # v0.35.0
     permissions:
       contents: read
       packages: write
@@ -37,7 +34,7 @@ jobs:
     # app pick it up in minutes. Without it, they pick it up at the daily run.
     secrets:
       RENOVATE_DISPATCH_TOKEN: ${{ secrets.RENOVATE_DISPATCH_TOKEN }}
-    # A pull request that changes the access rules (app.yaml, the access
+    # A pull request that changes the access rules (backbar.yaml, the access
     # matrix, internal/store/, or a Go line naming package ownership or
     # access) also runs kitmutate, so a matrix too weak to notice a missing
     # check fails the pull request rather than the next weekly run.

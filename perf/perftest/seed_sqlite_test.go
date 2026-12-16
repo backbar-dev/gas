@@ -455,10 +455,10 @@ func buildServer(t *testing.T, tags string) string {
 // starter's notes").
 func starterNotes(t *testing.T) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(repoRoot, "app.yaml"))
+	b, err := os.ReadFile(filepath.Join(repoRoot, "backbar.yaml"))
 	must(t, err)
 	if !regexp.MustCompile(`(?m)^\s*-\s*table:\s*notes\s*$`).Match(b) {
-		t.Skip("app.yaml declares no notes table, so this test of the starter's seeded notes does not apply")
+		t.Skip("backbar.yaml declares no notes table, so this test of the starter's seeded notes does not apply")
 	}
 }
 

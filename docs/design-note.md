@@ -61,7 +61,7 @@ internal/web/               handlers, one file per area of the site
 internal/web/templates/     html/template pages and partials (_*.html)
 internal/web/static/        app.css, js/app.js (Alpine components), vendored js/
 brand/                      the branding slots (see below)
-app.yaml                    the app's manifest: name, access, data class, connections
+backbar.yaml                    the app's manifest: name, access, data class, connections
 deploy/apps/<name>/         docker-compose.yml, <name>.caddy, .env.example, backup.env.example
 design-docs/                _index.md and pages that meet the docs-site contract
 docs/                       CONVENTIONS.md, COPY.md (writing voice for UI copy)
@@ -115,7 +115,7 @@ apps already do the same thing by hand.
 | `sqlitex` | Open with WAL, foreign keys and busy timeout; embedded migrations; `Snapshot` by `VACUUM INTO` on its own connection; integrity check | two earlier apps' stores and a self-healing cache |
 | `serve` | Graceful shutdown, JSON logging to stdout, `-healthcheck` flag, `/healthz` | every Go app |
 | `mail` | One sending interface with SMTP and log back ends | two earlier apps |
-| `egress` | An HTTP client that reaches only the hosts declared in `app.yaml`, with timeouts and redacted logging | new |
+| `egress` | An HTTP client that reaches only the hosts declared in `backbar.yaml`, with timeouts and redacted logging | new |
 
 The `router` package is where most of the safety lies. Each access level
 maps to exactly one Caddy guard, and there are no others.
@@ -128,7 +128,7 @@ maps to exactly one Caddy guard, and there are no others.
 
 Who holds each role is decided on the gateway's admin pages: a domain group,
 a list, named people, a break-glass card or guests. The app declares its
-roles beyond `user` in `app.yaml`, and the snippet carries them to the
+roles beyond `user` in `backbar.yaml`, and the snippet carries them to the
 gateway's role manifest.
 
 The app enforces the same level itself from the `Remote-*` headers, so either
@@ -163,7 +163,7 @@ that is never branded still builds and deploys. Every brand file goes through
 
 ## Connections
 
-`app.yaml` declares every connection the app makes. The manifest drives three
+`backbar.yaml` declares every connection the app makes. The manifest drives three
 things: the `egress` client refuses any host not listed, `init.sh` and CI
 generate the matching lines in `.env.example`, and CI writes a design-docs page
 listing what reaches the app and what leaves the server. That page answers the
@@ -176,7 +176,7 @@ question a privacy review always asks.
 | Guests from open registration | In | Admitted only to a role the gateway's admin pages give to guests | 1 |
 | Webhooks from outside services | In | Declared `Webhook`, outside the gateway, with the checks set out below | 1 |
 | Sending email | Out | SES over SMTP on port 587 through `mail`; credentials from `aws-ses-setup.py` | 1 |
-| Outside HTTPS APIs (such as an AI model or a public lookup service) | Out | Through `egress` only, hosts listed in `app.yaml`; the design-docs page names what data each one receives | 1 |
+| Outside HTTPS APIs (such as an AI model or a public lookup service) | Out | Through `egress` only, hosts listed in `backbar.yaml`; the design-docs page names what data each one receives | 1 |
 | Staff alerts | Out | ntfy at its public address, declared like any other host | 1 |
 | Backups | Platform | The app writes an hourly `VACUUM INTO` snapshot to `/data/snapshot/`, and `deploy/…/backup.env.example` points restic at that folder rather than at the live database | 1 |
 | Logs | Platform | JSON to stdout, collected by journald and the log export | 1 |
@@ -200,7 +200,7 @@ check.
 AWS stays optional. Each AWS connection gets its own IAM user with the least
 access that does the job, made by a setup script in the server repo, as the
 backup and SES scripts already work. Secrets go in the server repo's
-encrypted settings for the app and never in `app.yaml`.
+encrypted settings for the app and never in `backbar.yaml`.
 
 The container egress firewall limits outbound traffic to ports 53, 80, 443
 and 587, and the firewall is the boundary actually enforced. The manifest is
@@ -227,14 +227,14 @@ SQLite is the default store. Migrations are numbered files embedded in the
 binary, and CI fails if a migration already on `main` has been changed. Times
 are stored as RFC 3339 UTC strings.
 
-`app.yaml` records the data class as `none`, `personal` or `health`. A
+`backbar.yaml` records the data class as `none`, `personal` or `health`. A
 `personal` app must have a privacy page and retention periods in code. A `health` app is subject to the compliance
 tripwire: hosting in the jurisdiction the server's compliance pack requires, TOTP
 and encryption at rest. Prototypes must remain buildable, so the tripwire
 warns rather than refuses. CI annotates every run of a `health` app until a
 file in the repo records that those steps are in place on the target server,
 and the app shows the same warning in its startup log. The server repo's CI
-gives the same warning when it includes such an app. `app.yaml` and the
+gives the same warning when it includes such an app. `backbar.yaml` and the
 attestation file are listed in CODEOWNERS, and the attestation names the
 server and the date. Until the attestation exists, every page of the app
 carries a banner stating that the prototype must not hold real sensitive
@@ -292,7 +292,7 @@ because a check that never fails proves nothing.
      path variant that disagrees with the router;
    - webhooks: unsigned, badly signed, stale, replayed and oversized
      deliveries;
-   - egress: a host missing from `app.yaml`, `http.DefaultClient`, an SDK
+   - egress: a host missing from `backbar.yaml`, `http.DefaultClient`, an SDK
      built without the kit's client, a redirect to an undeclared host and a
      hostname that resolves to a private address;
    - data and secrets: SQL built from strings, a secret written to the log,
@@ -322,7 +322,7 @@ The owner decided the following on 2026-11-03.
 |---|---|
 | Names and home | `backbar-dev/gas` and `backbar-dev/circuit`, both public |
 | Alpine build | The CSP build, with every component defined in `app.js`, so the CSP carries no `'unsafe-eval'` |
-| Connections | Declared in `app.yaml` and enforced at run time |
+| Connections | Declared in `backbar.yaml` and enforced at run time |
 | Health data | A warning, not a refusal, so that prototypes can be built |
 | Image tags | Commit-SHA tags only, with no `latest` |
 | Branding | The default palette and mark; an unbranded app is never blocked |

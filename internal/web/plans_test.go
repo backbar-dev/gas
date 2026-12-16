@@ -29,9 +29,9 @@ const planNotes = 10000
 // seedPlanData fills the database with the seeded data. When the app
 // removes the starter's notes, this is the function it changes: it writes
 // the app's own growing tables, as cmd/seed does.
-// errStarterNotesGone is seedPlanData's answer when app.yaml no longer
+// errStarterNotesGone is seedPlanData's answer when backbar.yaml no longer
 // declares the starter's notes, which it seeds: the app replaces it.
-var errStarterNotesGone = errors.New("app.yaml declares no notes table, but seedPlanData still seeds the starter's notes; rewrite seedPlanData to seed the app's own tables, and TestQueryPlans then checks the app's pages (docs/RECIPES.md, \"Removing the starter's notes\")")
+var errStarterNotesGone = errors.New("backbar.yaml declares no notes table, but seedPlanData still seeds the starter's notes; rewrite seedPlanData to seed the app's own tables, and TestQueryPlans then checks the app's pages (docs/RECIPES.md, \"Removing the starter's notes\")")
 
 func seedPlanData(ctx context.Context, path string, plan seed.Plan) error {
 	m, err := app.Manifest()

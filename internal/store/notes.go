@@ -25,7 +25,7 @@ var ErrNoteLength = errors.New("a note must be between 1 and 2000 characters")
 
 // AddNote saves a note. g comes from ownership's Create for notes, so a
 // handler cannot add one without asking first. The notes are public under
-// app.yaml's records, so g names no owner to store.
+// backbar.yaml's records, so g names no owner to store.
 func (s *Store) AddNote(ctx context.Context, g ownership.Grant, body string) (Note, error) {
 	if _, err := g.Owner("notes"); err != nil {
 		return Note{}, err

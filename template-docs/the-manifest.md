@@ -1,11 +1,11 @@
 ---
 title: The manifest
-summary: How app.yaml declares the app's roles, the class of information it holds and every outside service it talks to, and who approves a change to it.
+summary: How backbar.yaml declares the app's roles, the class of information it holds and every outside service it talks to, and who approves a change to it.
 weight: 3
 lastmod: 2026-12-06
 ---
 
-Each app has one manifest, `app.yaml`. The app reads it at start-up, and CI
+Each app has one manifest, `backbar.yaml`. The app reads it at start-up, and CI
 reads it on every run. The manifest is where the app states, in a form that
 can be reviewed, who it serves, what it holds and where information goes.
 
@@ -13,13 +13,13 @@ can be reviewed, who it serves, what it holds and where information goes.
 
 | Entry | What it declares | What follows from it |
 |---|---|---|
-| Name, title and subdomain | The app's folder and service name on the server, the name people see, and its address | The proxy snippet and the server files use these names |
+| Name and title | The app's folder and service name on the server, and the name people see | The standalone address uses the app name |
 | Roles | Each role beyond `user`, which every app has, with a label | The gateway lists the roles on the app's page, where the server's administrator gives them to people |
 | Data class | The most sensitive information the app holds: none, personal or health | A personal or health app must fill in its privacy page; a health app shows a prototype banner until its safeguards are recorded |
 | Outbound | Each outside HTTPS service, with its purpose and the information it receives | The app's client refuses any host not listed, and the connections page is generated from the list |
-| Email | The mail service, its purpose and what each email contains | The app sends email only through the kit's mailer, and the connections page lists the entry |
+| Email | Why the app sends mail | The app sends email only through the kit's mailer, and the connections page lists the entry |
 | Webhooks | Services that send the app signed deliveries | Each needs a route of the webhook kind |
-| Members | Gateway groups whose members the app reads when nobody is signed in, such as for a weekly email | The server gives the app a private network to the gateway only when this list is not empty |
+| Directory | Gateway groups whose members the app reads when nobody is signed in, such as for a weekly email | The server gives the app a private network to the gateway only when this list is not empty |
 | Libraries | Every third-party Go library the app uses, with what it is for | `make lint` fails on a library that is not declared, so one that makes its own connections is seen in review |
 | Records | Each table that holds records people add, with who may read and who may change them | The kit's ownership package enforces each rule, the records page is generated from the list, and the access matrix tests it |
 
@@ -79,7 +79,7 @@ name the information.
 ## Who approves a change
 
 The repository's CODEOWNERS file names a person who must approve any change
-to `app.yaml`, to `compliance/` and to the CI workflows. The setup script
+to `backbar.yaml`, to `compliance/` and to the CI workflows. The setup script
 asks for that person's GitHub username. A change to the data class, an
 outside service or the compliance record therefore cannot merge without
 that person seeing it, provided the repository's branch protection requires

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-no-notes-skips.sh: the template's notes-specific perf and query-plan
-# tests skip, with their reason, on an app whose app.yaml declares no notes
+# tests skip, with their reason, on an app whose backbar.yaml declares no notes
 # table, rather than failing (Gas #57). The make perf script itself is
 # covered by perf/perftest.
 set -euo pipefail
@@ -13,8 +13,8 @@ bare="$work/bare"
 mkdir "$bare"
 (cd "$root" && git ls-files -z | xargs -0 tar -cf -) | tar -xf - -C "$bare"
 cd "$bare"
-perl -0pi -e 's{  - table: notes\n(?:    .*\n)+}{}' app.yaml
-grep -q 'table: notes' app.yaml && fail "could not drop the notes record from the copy's app.yaml"
+perl -0pi -e 's{^  records:\n    - table: notes\n(?:      .*\n)+}{}m' backbar.yaml
+grep -q 'table: notes' backbar.yaml && fail "could not drop the notes record from the copy's backbar.yaml"
 git init -q && git add -A && git -c user.name=check -c user.email=check@example.invalid -c commit.gpgsign=false commit -q -m bare
 echo "The notes-specific tests on a copy with no notes record"
 PERF_HARNESS=1 go test -tags kittest -count=1 -v ./perf/... >"$work/bare.log" 2>&1 \
