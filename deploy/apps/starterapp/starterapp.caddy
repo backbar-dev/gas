@@ -3,6 +3,7 @@
 # Keep comments free of braces: the server's route renderer counts them.
 # scaffold-signed-identity -- checks the gateway's signed identity on gated requests
 # scaffold-app-label: "Starter app"
+# scaffold-roles: admin "Administrator"
 starterapp.{$DOMAIN} {
 	# GET /healthz: public (container health check)
 	@r1 path /healthz
