@@ -132,7 +132,7 @@ ask pack "The app's design: own for the app's own palette, or the pack for its r
 
 fail() { echo "init.sh: $*" >&2; exit 1; }
 [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || fail "the app name must be lower-case letters, digits and hyphens, starting with a letter"
-[[ -n "$title" && "$title" != *$'\n'* && "$title" != *'"'* ]] || fail "the title is required and must be one line without quotes"
+[[ -n "$title" && "$title" != *$'\n'* && "$title" != *'"'* && "$title" != *'\'* && "$title" != *$'\r'* ]] || fail "the title is required and must be one line without double quotes or backslashes"
 [[ "$module" =~ ^[a-z0-9.-]+(/[A-Za-z0-9._-]+)+$ ]] || fail "the module path must look like github.com/owner/repo"
 [[ "$owner" =~ ^[A-Za-z0-9-]+$ && "$repo" =~ ^[A-Za-z0-9._-]+$ ]] || fail "the GitHub owner and repository are required"
 if [[ $offline -eq 1 ]]; then
@@ -252,7 +252,13 @@ perl -0pi -e '
   s{(?<!//)github\.com/backbar-dev/gas}{$ENV{MODULE}}g;
   s{starterapp_}{$ENV{PREFIX}_}g;
   s{starterapp}{$ENV{NAME}}g;
-  s{Starter app}{$ENV{TITLE}}g;
+  if ($ARGV eq "./design-docs/_index.md") {
+    my $title = $ENV{TITLE};
+    $title =~ s/\x27/\x27\x27/g;
+    s{Starter app}{\x27$title\x27}g;
+  } else {
+    s{Starter app}{$ENV{TITLE}}g;
+  }
   s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g;
 ' "${files[@]}"
 cat "$preview/backbar.yaml" >backbar.yaml
