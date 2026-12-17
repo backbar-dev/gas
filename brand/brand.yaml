@@ -12,12 +12,10 @@ contact_email: contact@example.org
 # not used. Leave name empty to use the app's own palette. Run make pack and
 # then make generate after changing it.
 #
-# Label also holds four version 2 packs: sailcloth (member apps),
-# chartroom (staff apps), datasheet (Monitor and operator apps) and
-# harbour-glass (the demonstration only). A version 2 pack brings dark mode
-# and the native structure (docs/DESIGN.md). It is an option: an app that
-# keeps its palette or a version 1 pack looks exactly as before. Add
-# dark_mode: false to keep an app on a version 2 pack light.
+# The setup script offers sailcloth for members, chartroom for staff
+# and helm for operators. See docs/DESIGN.md for other Label packs.
+# Version 2 adds dark mode and the native layout. Add dark_mode: false
+# to keep an app on a version 2 pack light.
 pack:
   name: ""
   module: github.com/backbar-dev/label

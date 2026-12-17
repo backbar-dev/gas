@@ -20,7 +20,7 @@
 #
 # The design is the app's own palette unless you choose otherwise. The script
 # offers the Backbar pack for the app's role (sailcloth for members,
-# chartroom for staff, datasheet for operators), which brings dark mode and
+# chartroom for staff, helm for operators), which brings dark mode and
 # the native structure (docs/DESIGN.md). Give it with --pack, or --pack own
 # to keep the palette; --yes keeps the palette.
 #
@@ -128,7 +128,7 @@ ask organisation "The organisation the app belongs to, for the footer" ""
 ask time_zone "The time zone in which the app shows and reads dates and times, such as Australia/Melbourne" "UTC"
 # A new app keeps its own palette. The pack for its role is offered as a
 # choice and is never the default.
-ask pack "The app's design: own for the app's own palette, or the pack for its role, which is sailcloth for members, chartroom for staff or datasheet for operators" "own"
+ask pack "The app's design: own for the app's own palette, or the pack for its role, which is sailcloth for members, chartroom for staff or helm for operators" "own"
 
 fail() { echo "init.sh: $*" >&2; exit 1; }
 [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || fail "the app name must be lower-case letters, digits and hyphens, starting with a letter"
@@ -152,7 +152,7 @@ else
 fi
 case "$data_class" in none|personal|health) ;; *) fail "the data class must be none, personal or health" ;; esac
 pack="$(lc "$pack")"
-case "$pack" in own|sailcloth|chartroom|datasheet) ;; *) fail "the design must be own, sailcloth, chartroom or datasheet" ;; esac
+case "$pack" in own|sailcloth|chartroom|helm) ;; *) fail "the design must be own, sailcloth, chartroom or helm" ;; esac
 oneline() { [[ -n "$1" && "$1" != *'"'* && "$1" != *:* && "$1" != *$'\n'* ]]; }
 oneline "$contact" || fail "your name is required, on one line without quotes or colons"
 [[ "$contact_email" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || fail "the contact address must be an email address"
@@ -288,7 +288,9 @@ if [[ "$pack" != own ]]; then
   grep -q "^  name: $pack\$" brand/brand.yaml || fail "brand/brand.yaml no longer has the template's pack: section; name the pack there by hand"
   if ! make pack || ! go run ./brand/gen; then
     perl -0pi -e 's{^(pack:\n  name: )\S+}{$1""}m' brand/brand.yaml
-    rm -rf brand/pack
+    # With no pack selected, the fetcher clears the copy and keeps the
+    # README that makes brand/pack embeddable in an app on its own palette.
+    make pack >/dev/null
     go run ./brand/gen >/dev/null
     echo "init.sh could not copy the $pack pack, so the app keeps its own palette for now." >&2
     echo "Once Go can reach the network, set pack.name to $pack in brand/brand.yaml, then run make pack and make generate." >&2
