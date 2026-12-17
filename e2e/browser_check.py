@@ -200,6 +200,16 @@ def check_note_navigation(page):
     }"""):
         problems.append("the hidden Top button is still available to keyboard users")
 
+    if not page.evaluate("""() => {
+        if (!document.body.classList.contains('native')) return true;
+        const style = getComputedStyle(document.documentElement);
+        const top = document.querySelector('.masthead').getBoundingClientRect().bottom;
+        const bottom = document.querySelector('.tabbar')?.getBoundingClientRect().top || innerHeight;
+        return parseFloat(style.scrollPaddingTop) >= top - 1 &&
+               parseFloat(style.scrollPaddingBottom) >= innerHeight - bottom - 1;
+    }"""):
+        problems.append("native scroll padding leaves targets under navigation")
+
     # A long list brings Top into view. It must leave the footer clickable.
     page.set_viewport_size({"width": 1280, "height": 480})
     page.evaluate("""() => {
@@ -215,6 +225,25 @@ def check_note_navigation(page):
         return top.top >= 0 && top.bottom <= footer.top;
     }"""):
         problems.append("Top is offscreen or covers the footer")
+
+    # An embedded list can use container queries. Its content must not
+    # determine how much space the host gives it next to the sidebar.
+    if not page.evaluate("""() => {
+        const main = document.querySelector('main');
+        const workspace = document.createElement('div');
+        workspace.style.containerType = 'inline-size';
+        workspace.textContent = 'Notes';
+        main.replaceChildren(workspace);
+        const box = workspace.getBoundingClientRect();
+        const sidebar = document.querySelector('[data-nav="sidebar"] .masthead-nav');
+        const edge = sidebar?.getBoundingClientRect().right || 0;
+        if (box.left < edge - 1 || box.right > innerWidth || box.width < innerWidth / 2) return false;
+        // When there is no menu, the page should be centred again.
+        sidebar?.remove();
+        const page = main.getBoundingClientRect();
+        return Math.abs(page.left - (document.documentElement.clientWidth - page.right)) <= 1;
+    }"""):
+        problems.append("a contained list lost its space beside the navigation")
     page.set_viewport_size({"width": 390, "height": 900})
     page.goto(BASE + "/notes")
     return problems

@@ -77,10 +77,27 @@
   }, { passive: true });
   onScroll();
 
+  // Native navigation can wrap after a font loads. Publish its occupied
+  // space through scroll-padding so links and in-page results share it.
+  const tabs = document.querySelector(".tabbar");
+  if (masthead && document.body.classList.contains("native") && window.ResizeObserver) {
+    const insets = new ResizeObserver(() => {
+      const root = document.documentElement.style;
+      root.setProperty("--masthead-inset", Math.ceil(masthead.getBoundingClientRect().height) + "px");
+      if (tabs?.offsetHeight) {
+        const bottom = parseFloat(getComputedStyle(tabs).bottom) || 0;
+        root.setProperty("--bottom-inset", Math.ceil(tabs.getBoundingClientRect().height + bottom) + "px");
+      } else {
+        root.removeProperty("--bottom-inset");
+      }
+    });
+    insets.observe(masthead, { box: "border-box" });
+    if (tabs) insets.observe(tabs, { box: "border-box" });
+  }
+
   // Tab can reveal just the caret, leaving the field under a fixed bar.
   // Let the browser move focus first. Never move a pointer target or
   // interfere with a dialog, the navigation itself or an htmx swap.
-  const tabs = document.querySelector(".tabbar");
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Tab" || e.defaultPrevented) return;
     const previous = document.activeElement;
