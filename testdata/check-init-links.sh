@@ -53,6 +53,27 @@ fi
 grep -q 'design must be own' "$work/bad.log" || { cat "$work/bad.log" >&2; fail "init.sh refused the design without saying why"; }
 grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the copy before refusing the design"
 
+# Exercise a real operator pack. A successful setup alone could hide a
+# fallback to the palette if the offered name no longer exists in Label.
+init_operator() {
+  (cd "$1" && scripts/init.sh --offline --yes --name rota --title "Rota" \
+    --pack helm --contact "Check Person" --contact-email check@example.org \
+    --organisation "Check Hospital") >"$work/operator.log" 2>&1 \
+    || { tail -40 "$work/operator.log" >&2; fail "operator setup failed"; }
+}
+copy "$work/operator"
+init_operator "$work/operator"
+grep -Fxq 'pack helm' "$work/operator/brand/pack/SOURCE" || fail "the operator pack was not installed"
+grep -Fxq '  name: helm' "$work/operator/brand/brand.yaml" || fail "the operator pack was not selected"
+
+# An unavailable release must leave a buildable app with its own palette.
+copy "$work/unavailable"
+perl -pi -e 's/^  version: .*/  version: v0.0.0-unavailable/' "$work/unavailable/brand/brand.yaml"
+GOPROXY=off init_operator "$work/unavailable"
+grep -Fxq '  name: ""' "$work/unavailable/brand/brand.yaml" || fail "the missing pack is still selected"
+diff -qr "$root/brand/pack" "$work/unavailable/brand/pack" || fail "the empty pack folder changed"
+cmp "$root/brand/brand.css" "$work/unavailable/brand/brand.css" || fail "the palette was not restored"
+
 app="$work/app"
 copy "$app"
 (cd "$app" && TIME_ZONE=Australia/Melbourne scripts/init.sh --offline --yes --name rota --title "O'Brien's rota: #1" \

@@ -12,10 +12,14 @@ before: the generator writes no dark colours for it, sets
 
 ## A version 2 pack: dark mode and the native structure
 
-A version 2 pack (`contract: 2` in its `brand.yaml`, such as the kit's
-`sailcloth`, `chartroom`, `datasheet` and `harbour-glass`) is an option an
-app chooses by naming it under `pack:`. It brings three things, and none of
-them reaches an app that does not choose it.
+During setup, `scripts/init.sh` offers `sailcloth` for members, `chartroom`
+for staff and `helm` for operators. The default is the app's own palette.
+For another [Label pack](https://github.com/backbar-dev/label), set
+`pack.name` in `brand/brand.yaml` to a pack in the pinned release, then
+run `make pack` and `make generate`.
+
+A version 2 pack (`contract: 2` in its `brand.yaml`) brings three things.
+They apply only when the app selects one of these packs.
 
 - **Dark mode, done properly.** Every colour in light and in dark is derived
   from the pack's seeds in OKLCH, so dark surfaces step up in lightness,
