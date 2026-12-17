@@ -59,7 +59,8 @@
     if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
   });
-  document.body.appendChild(top);
+  if (main) main.after(top);
+  else document.body.appendChild(top);
 
   let ticking = false;
   function onScroll() {
@@ -75,6 +76,26 @@
     }
   }, { passive: true });
   onScroll();
+
+  // Tab can reveal just the caret, leaving the field under a fixed bar.
+  // Let the browser move focus first. Never move a pointer target or
+  // interfere with a dialog, the navigation itself or an htmx swap.
+  const tabs = document.querySelector(".tabbar");
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || e.defaultPrevented) return;
+    const previous = document.activeElement;
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active === previous || !active.closest("main, .footer") ||
+          active.closest("dialog, [popover]")) return;
+      const rect = active.getBoundingClientRect();
+      const start = Math.max(0, masthead?.getBoundingClientRect().bottom || 0) + 6;
+      const end = (tabs?.getBoundingClientRect().top || innerHeight) - 6;
+      if (rect.height > end - start) return;
+      const offset = rect.top < start ? rect.top - start : Math.max(0, rect.bottom - end);
+      if (offset) window.scrollBy({ top: offset, behavior: "instant" });
+    });
+  });
 
   // The / key puts the cursor in the page's search box, if it has one.
   document.addEventListener("keydown", (e) => {

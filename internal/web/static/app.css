@@ -789,7 +789,10 @@ a.week-item:hover, a.week-item:focus-visible { outline: 2px solid var(--brand-hi
     font: 700 var(--text-sm)/1 var(--brand-font-body);
   }
   .menu-button svg { width: 18px; height: 18px; }
-  .masthead-nav { position: relative; }
+  .masthead { gap: var(--space-3); }
+  .masthead-name { flex-shrink: 1; min-width: 0; overflow-wrap: anywhere; }
+  .masthead-name img { flex-shrink: 0; }
+  .masthead-nav { position: relative; flex-shrink: 0; }
   .menu {
     display: none;
     position: absolute;
@@ -871,11 +874,15 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
   pointer-events: none;
 }
 .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
+/* Let Top stop before the footer links. Its slot uses the space already
+   below the page content, including when the button is hidden. */
+@media screen { .page:has(+ .to-top) { padding-bottom: var(--space-3); } }
 .to-top {
-  position: fixed;
-  right: var(--space-5);
+  position: sticky;
+  align-self: flex-end;
+  margin: 0 var(--space-5) var(--space-2) 0;
   bottom: var(--space-5);
-  z-index: 25;
+  z-index: 15;
   min-height: 44px;
   padding: 0 var(--space-4);
   border: var(--border) solid var(--brand-ink);
@@ -885,11 +892,12 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
   font: 700 var(--text-sm)/1 var(--brand-font-body);
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(0.5rem);
   transition: opacity 180ms ease, transform 180ms ease;
   pointer-events: none;
 }
-.to-top.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.to-top.is-shown { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
 @media print { .to-top, .toast, .copy-link { display: none; } .masthead { position: static; } }
 
 /* People who ask their device for less motion get none. */
