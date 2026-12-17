@@ -171,6 +171,55 @@ def check_wide_table(browser):
     return problems
 
 
+def check_note_navigation(page):
+    """Tab must reveal the whole field, even between the two phone bars."""
+    problems = []
+    page.set_viewport_size({"width": 320, "height": 480})
+    page.evaluate("document.fonts.ready")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append("the notes page scrolls sideways at 320px")
+    page.focus("#note-body")
+    page.keyboard.press("Shift+Tab")
+    page.evaluate("window.scrollTo(0, 0)")
+    page.keyboard.press("Tab")
+    if not page.evaluate("""async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const field = document.querySelector('#note-body');
+        const r = field.getBoundingClientRect();
+        const tabs = document.querySelector('.tabbar');
+        return document.activeElement === field &&
+            r.top >= document.querySelector('.masthead').getBoundingClientRect().bottom &&
+            r.bottom <= (tabs?.getBoundingClientRect().top || innerHeight);
+    }"""):
+        problems.append("Tab left the new note field partly hidden on a short phone")
+    if page.evaluate("""() => {
+        const top = document.querySelector('.to-top:not(.is-shown)');
+        if (!top) return false;
+        top.focus({preventScroll: true});
+        return document.activeElement === top;
+    }"""):
+        problems.append("the hidden Top button is still available to keyboard users")
+
+    # A long list brings Top into view. It must leave the footer clickable.
+    page.set_viewport_size({"width": 1280, "height": 480})
+    page.evaluate("""() => {
+        const row = document.createElement('p');
+        row.textContent = 'Long note. '.repeat(500);
+        document.querySelector('#note-list').append(row);
+        window.scrollTo(0, document.body.scrollHeight);
+    }""")
+    page.wait_for_selector(".to-top.is-shown", timeout=5000)
+    if not page.evaluate("""() => {
+        const top = document.querySelector('.to-top').getBoundingClientRect();
+        const footer = document.querySelector('.footer').getBoundingClientRect();
+        return top.top >= 0 && top.bottom <= footer.top;
+    }"""):
+        problems.append("Top is offscreen or covers the footer")
+    page.set_viewport_size({"width": 390, "height": 900})
+    page.goto(BASE + "/notes")
+    return problems
+
+
 def check_notes_form(browser):
     """The starter's htmx form and Alpine counter, at phone width."""
     problems = []
@@ -181,6 +230,7 @@ def check_notes_form(browser):
     sign_in(page, "staff@example.org|user")
     page.wait_for_load_state("networkidle")
     page.goto(BASE + "/notes")
+    problems += check_note_navigation(page)
     page.fill("#note-body", "Hello")
     counter = page.inner_text(".hint")
     if counter != "1995 characters left":
@@ -212,9 +262,14 @@ def check_notes_form(browser):
     page.fill("#note-body", "\U0001F600")
     if page.inner_text(".hint") != "1999 characters left":
         problems.append(f"an emoji counted as {page.inner_text('.hint')!r}")
-    page.click(".menu-button")
-    if not page.is_visible(".menu a"):
-        problems.append("the phone menu does not open")
+    if page.is_visible(".tabbar"):
+        page.click('.tabbar [popovertarget="account"]')
+        if not page.is_visible("#account a"):
+            problems.append("the phone account sheet does not open")
+    else:
+        page.click(".menu-button")
+        if not page.is_visible(".menu a"):
+            problems.append("the phone menu does not open")
     problems += [f"/notes form: console error: {e}" for e in errors]
     ctx.close()
     return problems
