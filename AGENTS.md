@@ -5,6 +5,15 @@ apps, and other people's information, live on the same server, so a few rules
 are not negotiable. CI enforces each of them; this file explains them so that
 you write code that passes the first time.
 
+If the [Backbar CLI](https://github.com/backbar-dev/cli) is installed, run
+`backbar context --json` first. Use the [README](README.md) for setup and
+checks if the CLI is missing or `result.repo.kind` differs from `app`.
+
+For a recognised app, run `backbar guide app`. Use `backbar guide gas` when
+maintaining the template. If `backbar init --help` lists `--plan`, preview
+the setup command on a fresh copy with `backbar init --plan`. After setup,
+look for the local commands in `result.local_commands`.
+
 Read `docs/CONVENTIONS.md` before adding a feature, `docs/PERFORMANCE.md`
 before adding a list, a query or background work, and `docs/COPY.md` before
 writing anything a person will read. `docs/RECIPES.md` has worked examples of
@@ -355,6 +364,10 @@ stand-in for a deploy: it signs in through the real proxy and gateway. The
 server repo's stack run locally keeps its gateway switched off, so its
 signed-in pages answer 502 there. If the change affects what the app does, who uses
 it or what it holds, update `design-docs/`.
+
+If the CLI offers `backbar lint`, use it to check `backbar.yaml` offline.
+For handover, follow [the deployment guide](docs/DEPLOYING.md). The
+operator checks the image and the decisions for each copy separately.
 
 ## Files you must not edit
 
