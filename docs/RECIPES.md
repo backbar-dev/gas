@@ -2356,7 +2356,7 @@ func book(copies []http.Handler, forms []url.Values) []int {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := httptest.NewRequest(http.MethodPost, "/reservations", strings.NewReader(form.Encode()))
+			r := proxyRequest(http.MethodPost, "/reservations", strings.NewReader(form.Encode()))
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			r.Header.Set("Origin", origin)
 			r.Header.Set(gateway.HeaderEmail, fmt.Sprintf("person%d@example.org", i))

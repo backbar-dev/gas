@@ -9,6 +9,9 @@ starterapp.{$DOMAIN} {
 	@r1 path /healthz
 	handle @r1 {
 		# scaffold-lint: open-path -- /healthz: container health check
+		@r1_other not method GET HEAD
+		header @r1_other Allow "GET, HEAD"
+		respond @r1_other 405
 		reverse_proxy starterapp:8080 {
 			import strip_public
 		}
@@ -17,6 +20,9 @@ starterapp.{$DOMAIN} {
 	@r2 path /privacy
 	handle @r2 {
 		# scaffold-lint: open-path -- /privacy: the privacy policy
+		@r2_other not method GET HEAD
+		header @r2_other Allow "GET, HEAD"
+		respond @r2_other 405
 		reverse_proxy starterapp:8080 {
 			import strip_public
 		}
@@ -35,6 +41,9 @@ starterapp.{$DOMAIN} {
 	@r5 path /
 	handle @r5 {
 		# scaffold-lint: open-path -- /: the landing page
+		@r5_other not method GET HEAD
+		header @r5_other Allow "GET, HEAD"
+		respond @r5_other 405
 		reverse_proxy starterapp:8080 {
 			import strip_public
 		}
@@ -43,6 +52,9 @@ starterapp.{$DOMAIN} {
 	@r6 path /static /static/*
 	handle @r6 {
 		# scaffold-lint: open-path -- /static /static/*: stylesheets, scripts and fonts
+		@r6_other not method GET HEAD
+		header @r6_other Allow "GET, HEAD"
+		respond @r6_other 405
 		reverse_proxy starterapp:8080 {
 			import strip_public
 		}
@@ -51,6 +63,9 @@ starterapp.{$DOMAIN} {
 	@r7 path /brand /brand/*
 	handle @r7 {
 		# scaffold-lint: open-path -- /brand /brand/*: logo and icons
+		@r7_other not method GET HEAD
+		header @r7_other Allow "GET, HEAD"
+		respond @r7_other 405
 		reverse_proxy starterapp:8080 {
 			import strip_public
 		}
