@@ -15,6 +15,7 @@ import (
 
 	"github.com/backbar-dev/circuit/backbar"
 	"github.com/backbar-dev/circuit/gateway"
+	"github.com/backbar-dev/circuit/testkit"
 
 	"github.com/backbar-dev/gas/internal/config"
 	"github.com/backbar-dev/gas/internal/store"
@@ -54,8 +55,16 @@ func TestDeclaredRoutes(t *testing.T) {
 	}
 }
 
+// Keep the headers under test and send them from the proxy that testkit
+// configures for the router.
+func proxyRequest(method, target string, body io.Reader) *http.Request {
+	r := httptest.NewRequest(method, target, body)
+	r.RemoteAddr = testkit.ProxyAddress + ":40000"
+	return r
+}
+
 func get(h http.Handler, path, email, roles string) *httptest.ResponseRecorder {
-	r := httptest.NewRequest("GET", path, nil)
+	r := proxyRequest("GET", path, nil)
 	if email != "" {
 		r.Header.Set(gateway.HeaderEmail, email)
 		r.Header.Set(gateway.HeaderRoles, roles)
@@ -99,7 +108,7 @@ func TestAdminLinkOnlyForAdmins(t *testing.T) {
 func TestAddNote(t *testing.T) {
 	h := newServer(t, Site{})
 	post := func(body string, htmx bool) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
+		r := proxyRequest("POST", "/notes", strings.NewReader(url.Values{"body": {body}}.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", origin)
 		r.Header.Set(gateway.HeaderEmail, "ann@example.org")
@@ -175,7 +184,7 @@ func TestAssetURLsResolve(t *testing.T) {
 func TestOversizedBodyRefused(t *testing.T) {
 	h := newServer(t, Site{})
 	big := strings.Repeat("x", 70<<10)
-	r := httptest.NewRequest("POST", "/notes", strings.NewReader(url.Values{"body": {big}}.Encode()))
+	r := proxyRequest("POST", "/notes", strings.NewReader(url.Values{"body": {big}}.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.Header.Set("Origin", origin)
 	r.Header.Set("HX-Request", "true")
@@ -205,7 +214,7 @@ func TestSignOutReturnsHere(t *testing.T) {
 func TestSignedInAs(t *testing.T) {
 	h := newServer(t, Site{})
 	label := `<span class="menu-who-label">You are signed in as:</span>`
-	r := httptest.NewRequest("GET", "/notes", nil)
+	r := proxyRequest("GET", "/notes", nil)
 	r.Header.Set(gateway.HeaderEmail, "silver.heron@example.org")
 	r.Header.Set(gateway.HeaderUser, "Silver Heron")
 	r.Header.Set(gateway.HeaderRoles, "user")
