@@ -39,7 +39,13 @@ run)
 create) echo cafe ;;
 cp) last=""; for a in "$@"; do last="$a"; done; : > "$last" ;;
 exec) case " $* " in *" -routes "*) printf 'GET /notes role user\n' ;; esac ;;
-inspect) echo 10001 ;;
+inspect)
+  case "$*" in
+    *"{{.State.Running}} {{.State.ExitCode}}"*) echo "false 1" ;;
+    *"{{.State.Running}}"*) echo false ;;
+    *) echo 10001 ;;
+  esac ;;
+logs) echo 'serve: BACKBAR_PROXY_ADDRESS is not set, and GET /notes is a protected route' ;;
 esac
 exit 0
 SH
@@ -78,6 +84,9 @@ d="$work/default"
 [[ "$(cat "$d/code")" == 0 ]] || { tail -30 "$d/out" >&2; fail "ci.sh failed with the stand-in tools"; }
 assert_probe_port "$d" 18080
 [[ -f "$d/fake/run.args" ]] || fail "the locked-down probe never started the image"
+grep -qx 'BACKBAR_PROXY_ADDRESS=192.0.2.1' "$d/fake/run.args" \
+  || fail "the locked-down probe did not give the app a proxy address that no connection comes from"
+grep -q -- '--name app-ci-noproxy' "$d/fake/docker.log" || fail "ci.sh did not check that the app refuses to start without BACKBAR_PROXY_ADDRESS"
 grep -E 'cmd/kitgate@' "$d/fake/go.log" >"$d/kitgate" || fail "kitgate did not run"
 grep -q -- '-image app:ci' "$d/kitgate" || fail "kitgate did not run on the image CI built: $(cat "$d/kitgate")"
 grep -q -- '-matrix' "$d/kitgate" && fail "kitgate was given a matrix other than the app's own: $(cat "$d/kitgate")"

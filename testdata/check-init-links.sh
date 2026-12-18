@@ -92,6 +92,17 @@ grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack
 others="$(find testdata -mindepth 1 2>/dev/null || true)"
 [[ -z "$others" ]] || fail "init.sh left the template's own checks in testdata/:
 $others"
+# The app has a proxy subnet of its own, the same in the server bundle and
+# the standalone profile, with Caddy at .2 and the app told so.
+n="$(sed -n 's|^# scaffold-proxy-subnet: 10\.232\.\([0-9]*\)\.0/24$|\1|p' deploy/apps/rota/docker-compose.yml)"
+[[ "$n" =~ ^[0-9]+$ ]] && (( n >= 128 && n <= 254 )) || fail "init.sh gave the app the proxy subnet '$n', not one from 128 to 254"
+[[ "$(grep -c '10\.232\.' deploy/apps/rota/docker-compose.yml)" == "$(grep -c "10\.232\.$n\." deploy/apps/rota/docker-compose.yml)" ]] \
+  && [[ "$(grep -c '10\.232\.' deploy/standalone/docker-compose.yml)" == "$(grep -c "10\.232\.$n\." deploy/standalone/docker-compose.yml)" ]] \
+  || fail "the server bundle and the standalone profile do not both use 10.232.$n.0/24 throughout"
+grep -qx "      BACKBAR_PROXY_ADDRESS: 10.232.$n.2" deploy/apps/rota/docker-compose.yml \
+  && grep -qx "      BACKBAR_PROXY_ADDRESS: 10.232.$n.2" deploy/standalone/docker-compose.yml \
+  && grep -qx "        ipv4_address: 10.232.$n.2" deploy/standalone/docker-compose.yml \
+  || fail "the app is not told Caddy's address, 10.232.$n.2, in both profiles"
 grep -q '^module github.com/example-owner/rota$' go.mod || fail "go.mod does not name the app's module path"
 grep -q '(https://github.com/backbar-dev/gas)' README.md \
   || fail "the README's link to the template no longer names backbar-dev/gas"

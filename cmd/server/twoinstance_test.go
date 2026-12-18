@@ -105,7 +105,9 @@ func startInstance(t *testing.T, bin, data string) (*exec.Cmd, string) {
 		"LISTEN_ADDR="+addr, "PUBLIC_URL="+base,
 		"SQLITE_PATH="+filepath.Join(data, "app.db"),
 		"SNAPSHOT_PATH="+filepath.Join(data, "snapshot", "app.db"),
-		"EMAIL_BACKEND=off", "TIME_ZONE=UTC")
+		"EMAIL_BACKEND=off", "TIME_ZONE=UTC",
+		// The test's requests come from loopback, which stands for the proxy.
+		"BACKBAR_PROXY_ADDRESS=127.0.0.1")
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard
 	if err := cmd.Start(); err != nil {

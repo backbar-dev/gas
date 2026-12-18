@@ -274,6 +274,12 @@ else
   CODEOWNER="$codeowner" perl -pi -e 's{\@uppertoe\b}{\@$ENV{CODEOWNER}}g' .github/CODEOWNERS
 fi
 
+# The app's proxy subnet, 10.232.N.0/24, in the server bundle and the
+# standalone profile. Each new app takes its own N, from the upper half so
+# that it stays clear of the subnets the server's renderer gives from the
+# bottom; the server's route renderer refuses two apps on one subnet.
+SUBNET="$(( 128 + $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % 127 ))" \
+  perl -pi -e 's{\b10\.232\.201\.}{10.232.$ENV{SUBNET}.}g' deploy/apps/starterapp/docker-compose.yml deploy/standalone/docker-compose.yml
 mv deploy/apps/starterapp "deploy/apps/$name"
 [[ -f deploy/apps/$name/starterapp.caddy ]] && mv "deploy/apps/$name/starterapp.caddy" "deploy/apps/$name/$name.caddy"
 # The example sender names the app, not the template.
