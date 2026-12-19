@@ -25,9 +25,9 @@ page sets out what each of you does.
    settings) so that the server's update bot can see new builds. An image
    in the same organisation as the server's token needs no extra access.
 5. **Hand over the declaration.** Give the platform owner the reviewed
-   `backbar.yaml` and the image reference pinned by digest. Explain which
-   roles people need. The platform owner records the decisions for each
-   copy in `backbar-decisions.yaml`. Keep credentials out of both files.
+   `backbar.yaml` and the image reference pinned by digest. Confirm the app's
+   address, the names of its settings and who needs each role. Keep credentials
+   out of the declaration and decisions.
 
 ## What the platform owner does
 
@@ -36,60 +36,26 @@ These steps run in the server repo, as the scaffold's
 `docs/16-working-on-a-server.md` covers settings and one-off commands on the
 server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
 
-1. **Check the app.** Check the declaration and the decisions for this
-   copy together with the matching Machine release. Confirm the image digest
-   and the address for this copy. Wait for the supported server release
-   before registration or deployment.
-2. **Render the routes.** Run
-   `bash scaffold/docker/render-caddy-routes.sh && git add .generated`. The
-   app's `.caddy` file is generated from its routes, so it is copied as it
-   is and never edited in the server repo.
-3. **Let Renovate follow it.** If the image is outside the namespaces in
-   `renovate.json5`'s first-party list, add it there. Renovate then proposes
-   each new digest of the `main` tag, CI in the server repo checks it, and
-   Renovate merges it.
-4. **Turn on push to deploy.** Add the repository secret
-   `RENOVATE_DISPATCH_TOKEN` to the app's repository
-   (`gh secret set RENOVATE_DISPATCH_TOKEN -R <owner>/<repo>`); the scaffold's
-   `docs/04-server-repo.md`, "Push to deploy for a first-party app",
-   describes the token. Each push to `main` then reaches every server that
-   runs the app in about fifteen minutes. Without it, new images wait for
-   Renovate's daily run.
-5. **Settings.** Set each name from `.env.example` in the server repo's
-   encrypted file, `secrets/apps/<name>/.env.sops`, one at a time:
-   `printf '%s' "$VALUE" | bash scripts/set-app-secret.sh <name> <KEY>`, or
-   `--prompt` to type it unseen. `PUBLIC_URL` is the app's address. Nothing
-   is edited on the server: the deploy renders the file there.
-6. **Roles.** Once the app is deployed, the sign-in service's admin pages
-   list it with the roles from its snippet. Give each role to the people the
-   author named: a domain group, a list or named people.
-7. **Group members.** If `backbar.yaml` lists groups under `directory`, the
-   app's snippet carries a `scaffold-members` line, and the route renderer
-   adds the app to the gateway's list of readers by itself. The only secret
-   is a token shared by the app and the gateway (the name upper-cased, with
-   `-` as `_`):
-
-   ```bash
-   T=$(openssl rand -hex 32)
-   printf '%s' "$T" | bash scripts/set-app-secret.sh auth MEMBER_READER_TOKEN_<NAME>
-   printf '%s' "$T" | bash scripts/set-app-secret.sh <name> GATEWAY_MEMBERS_TOKEN
-   unset T
-   ```
-
-   Set `GATEWAY_MEMBERS_URL=http://auth-members:8081` in the app's settings
-   the same way. The renderer also gives the app a private network to the
-   gateway; never add the app to `auth_proxy`, and never publish port 8081.
-   After deploying,
-   `sudo docker exec deploy-<name>-1 /app -members <group>` on the server's
-   admin alias shows what the app receives.
-8. **Backups.** If the app holds anything worth keeping, set the names from
-   `backup.env.example` with `set-app-secret.sh --backup <name> <KEY>`, which
-   writes `secrets/backup/services/<name>.env.sops`. The deploy installs it
-   for restic. The backup copies the hourly snapshot in `/data/snapshot`,
-   never the live database.
-9. **DNS and deploy.** Point `<subdomain>.<domain>` at the server, then
-   commit signed and push. The server deploys the push by itself; the guide
-   says how to tell the deploy has finished.
+1. **Prepare the copy.** Wait for a Machine release that supports this app.
+   Follow [An app declared in backbar.yaml](https://github.com/backbar-dev/machine/blob/main/docs/04-server-repo.md#an-app-declared-in-backbaryaml)
+   in that release. Put the reviewed `backbar.yaml` in `apps/<copy>/`.
+   Record the pinned image and the grants in `backbar-decisions.yaml`
+   beside it. Check the pair and generate the server files. Include the
+   copy in the server's Compose file and render the routes.
+2. **Check the settings and backups.** Use the copy's generated `.env.example`
+   for app settings and the server repository's encrypted settings for
+   private values. Machine supplies `PUBLIC_URL`. For a directory grant,
+   Machine also supplies `GATEWAY_MEMBERS_URL`. The administrator sets
+   the copy's token as described in [A10.5](https://github.com/backbar-dev/machine/blob/main/spec/backbar-yaml/v1/README.md#a105-optional-extensions).
+   Check `backup.plan` against the storage the app declares.
+3. **Approve the copy.** Confirm DNS for the app's address and check the
+   generated files. A new copy needs an administrator's SSH signature
+   under [the two-signature rule](https://github.com/backbar-dev/machine/blob/main/spec/backbar-yaml/v1/README.md#a71-how-a-change-is-accepted-the-two-signature-rule).
+   After deployment, verify the app and give the agreed roles through
+   the sign-in service's admin pages.
+4. **Update an image.** Change the digest in `backbar-decisions.yaml`.
+   Check the pair, regenerate the server files and review the changes
+   together. Editing only the generated Compose file fails the check.
 
 ### A private image
 
