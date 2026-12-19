@@ -24,7 +24,7 @@ The result is a working app that passes CI on its first push.
 | Local sign-in | A stand-in for the gateway that exists only in the local build, so the maker can try the app as different people |
 | Design docs | A `design-docs/` starter, with a front page, a privacy page, an access matrix, and connections and records pages generated from the manifest |
 | Compliance | A `compliance/` folder where a health app records that the server's safeguards are in place |
-| Server files | A `deploy/` folder that the platform owner copies into the server repo |
+| Server files | The app's `backbar.yaml` declaration. Machine generates the server files from this and the platform owner's decisions |
 
 Every route in the app is registered with an access level, such as public,
 signed in, or a named role. A route without a level does not compile. The

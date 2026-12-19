@@ -84,7 +84,7 @@ the browser check.
 | `internal/web/templates/`, `static/` | Pages, styles and Alpine components |
 | `internal/store/` | SQLite access and numbered migrations |
 | `brand/` | Logo, icons, the palette or an organisation's pack, and fonts; a default brand fills every slot (see docs/DESIGN.md) |
-| `deploy/apps/<name>/` | The folder to copy into the server repo; the `.caddy` file is generated |
+| `deploy/apps/<name>/` | The app's deployment files. For a `backbar.yaml` copy, Machine generates the server files from the declaration and the owner's decisions |
 | `deploy/standalone/` | Caddy, Authelia and the app for an ordinary Docker host, without the platform (`docs/STANDALONE.md`) |
 | `deploy/declaration.json` | What the app holds, whom it sends information to and which pages it opens, generated for the image's label, which the server's policy check reads |
 | `design-docs/` | Pages for the design docs site; `connections.md` and `records.md` are generated, and `access-matrix.md` says what each kind of reader may do with the app's records |
@@ -137,11 +137,10 @@ The server repo's own stack, run locally, serves the public pages, but its
 gateway ships switched off and needs the server's encrypted settings, so
 signed-in pages answer 502 there.
 
-CI publishes the image on every push to `main`. The platform owner puts it
-on the server; `docs/DEPLOYING.md` sets out what you send them and what they
-do with it. Once the app is on the server and push to deploy is turned on,
-each push to `main` reaches the server in about fifteen minutes, with no one
-merging by hand.
+CI publishes the image after a successful build on `main`.
+[Deploying the app](docs/DEPLOYING.md) covers what to give the platform
+owner, how the owner approves the first copy and how to update the image
+in the server's decisions.
 
 ## Portability
 
