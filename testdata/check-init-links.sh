@@ -32,6 +32,16 @@ for invalid in rota--demo auth-portal longtitle backslash; do
   diff -qr "$work/original" "$work/retry" || fail "init.sh changed the copy before refusing $invalid"
 done
 
+# An invalid declaration must leave all four previous outputs intact.
+perl -0pe 's/^site:\n(?:[ \t]+.*\n)+/site: false\n/m' "$work/original/backbar.yaml" >"$work/retry/backbar.yaml"
+if (cd "$work/retry" && make generate >"$work/generate.log" 2>&1); then
+  fail "make generate accepted site: false"
+fi
+grep -Fq '$.site: expected object' "$work/generate.log" || { cat "$work/generate.log" >&2; fail "expected a site error"; }
+for output in deploy/apps/starterapp/starterapp.caddy design-docs/connections.md design-docs/records.md deploy/declaration.json; do
+  cmp "$work/original/$output" "$work/retry/$output" || fail "a failed generation changed $output"
+done
+
 bad="$work/bad"
 copy "$bad"
 if (cd "$bad" && scripts/init.sh --offline --yes --name rota --title "Rota" \
