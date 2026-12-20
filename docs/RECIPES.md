@@ -152,10 +152,30 @@ func (s *Store) BookingsFrom(ctx context.Context, day string) ([]Booking, error)
 The store holds one connection, so read every row into a slice, as above,
 before issuing another query.
 
+## Adapting the starter's notes
+
+The notes page shows the newest 50 entries. Everyone who can open the page
+can read them. The app stores no author. Keep this pattern for shared text when
+those limits fit the task. Keep the sharing notice visible so people know
+who can read each entry. See
+[Decide who can see each record](DECISIONS.md#4-decide-who-can-see-each-record).
+
+For a shared shift log, keep `/notes`, the notes table and the form
+responses in [Conventions](CONVENTIONS.md).
+
+Use the app's words in `notes.html`, `_note_list.html` (including the empty
+state), `handlers.go` (title and validation), `home.html`, both menus in
+`layout.html`, `admin.html` and the examples in `elements.html`. Update the
+record label and reason in `backbar.yaml` and the descriptions in
+`design-docs/`. Match the wording and selectors in `web_test.go`,
+`native_test.go` and `e2e/browser_check.py`. Check both form paths after a
+save and a refusal, and reopen the page to read a saved entry. Run
+`make generate`, commit the generated changes, then run `make ci`.
+
 ## Removing the starter's notes
 
-The shared notes show the patterns and pass every check, so keep them until
-the app has its own first page. Then remove them in one change:
+When the app needs a different workflow, keep the notes working until the
+replacement works. Then remove the starter feature in one change.
 
 1. In `internal/web/server.go`, delete the two `/notes` routes, and make sure
    another route still uses `access.Role("user")`, as `AGENTS.md` requires.
@@ -164,13 +184,17 @@ the app has its own first page. Then remove them in one change:
    `render.go` for the app's own htmx responses.
 2. Delete `internal/store/notes.go` and the notes tests in
    `internal/store/store_test.go` and `internal/web/web_test.go`.
-3. Remove the `notes` entry under `circuit.records` in `backbar.yaml`, the `note.*` rows
-   in `design-docs/access-matrix.md`, and their requests in `matrixActions`
-   in `internal/web/access_matrix_test.go`.
+3. Remove `/notes` under `routes` and `notes` under `circuit.records` in
+   `backbar.yaml`. Remove the `note.*` rows in `design-docs/access-matrix.md`
+   and their `matrixActions` entries. Remove the `notes` entry in
+   `matrixSeeds` in `internal/web/access_matrix_test.go`.
 4. Remove the links to `/notes` from `layout.html` and `home.html`, and the
-   note count from `admin.html` and from the `admin` handler.
+   note count from `admin.html` and from the `admin` handler. Retarget the
+   remaining `/notes` checks in `web_test.go`, `native_test.go`,
+   `cmd/server/twoinstance_test.go` and `scripts/standalone-check.sh`.
    Point the requests in `perf/k6/browse.js` and `perf/k6/write.js` at the
    app's own pages, or delete `write.js` until the app has a form to test.
+   If you use `make estate`, retarget both requests in `estate/k6/estate.js`.
    Seed the app's own tables instead of the notes in the parts of
    `cmd/seed/main.go` marked "The notes", and in `seedPlanData` in
    `internal/web/plans_test.go`, which `TestQueryPlans` reads its plans on.
