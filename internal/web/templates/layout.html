@@ -8,8 +8,9 @@
 <link rel="icon" href="{{brand "icon-32.png"}}" sizes="32x32">
 <link rel="icon" href="{{brand "icon.svg"}}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{brand "icon-180.png"}}">
-{{if .Site.HeadingFont}}<link rel="preload" href="{{brand .Site.HeadingFont}}" as="font" type="font/woff2" crossorigin>{{end}}
-<link rel="preload" href="{{if .Site.BodyFont}}{{brand .Site.BodyFont}}{{else}}{{brand "fonts/atkinson-hyperlegible-next.woff2"}}{{end}}" as="font" type="font/woff2" crossorigin>
+{{$bodyFont := or .Site.BodyFont "fonts/atkinson-hyperlegible-next.woff2" -}}
+{{if and .Site.HeadingFont (ne .Site.HeadingFont $bodyFont)}}<link rel="preload" href="{{brand .Site.HeadingFont}}" as="font" type="font/woff2" crossorigin>{{end}}
+<link rel="preload" href="{{brand $bodyFont}}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{brand "brand.css"}}">
 {{if not .Site.Native}}<link rel="stylesheet" href="{{asset "app.css"}}">{{else}}<link rel="stylesheet" href="{{asset "native.min.css"}}">
 <script src="{{asset "js/native.js"}}" defer></script>{{end}}

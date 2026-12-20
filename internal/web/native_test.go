@@ -29,6 +29,7 @@ func TestNativeShell(t *testing.T) {
 		`<nav class="tabbar" aria-label="Sections">`, `href="/notes" aria-current="page"`,
 		`popovertarget="account"`, `<div class="sheet" id="account" popover`,
 		`href="/brand/fonts/pack/AtkinsonHyperlegibleNext-Variable.woff2`,
+		`href="/brand/fonts/pack/Figtree-Variable.woff2`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the native shell lacks %q", want)
@@ -42,6 +43,15 @@ func TestNativeShell(t *testing.T) {
 	}
 	if strings.Contains(get(h, "/", "", "").Body.String(), `class="tabbar"`) {
 		t.Error("a signed-out page shows the tab bar")
+	}
+}
+
+func TestSharedFontPreload(t *testing.T) {
+	site := nativeSite
+	site.Native, site.BodyFont = true, site.HeadingFont
+	body := get(newServer(t, site), "/", "", "").Body.String()
+	if got := strings.Count(body, `rel="preload" href="/brand/`+site.BodyFont); got != 1 {
+		t.Errorf("shared font has %d preloads, want 1", got)
 	}
 }
 
