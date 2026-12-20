@@ -19,7 +19,7 @@ copy() { mkdir "$1"; (cd "$root" && git ls-files -z | xargs -0 tar -cf -) | tar 
 # A refusal must leave the entire copy available for another attempt.
 copy "$work/original"
 copy "$work/retry"
-for invalid in rota--demo auth-portal longtitle backslash; do
+for invalid in starterapp rota--demo auth-portal longtitle backslash; do
   title=Rota
   if [[ "$invalid" == backslash ]]; then title='Ward\rota'; fi
   if [[ "$invalid" == longtitle ]]; then title="$(printf '%0201d' 0)"; fi
@@ -88,8 +88,8 @@ app="$work/app"
 copy "$app"
 (cd "$app" && TIME_ZONE=Australia/Melbourne scripts/init.sh --offline --yes --name rota --title "O'Brien's rota: #1" \
   --module github.com/example-owner/rota \
-  --contact "Check Person" --contact-email check@example.org \
-  --organisation "Check Hospital" >"$work/init.log" 2>&1) \
+  --contact "Studio #3" --contact-email "o'brien@example.org" \
+  --organisation "O'Brien's Co-op #12" >"$work/init.log" 2>&1) \
   || { tail -40 "$work/init.log" >&2; fail "init.sh failed"; }
 
 grep -Fq 'make run' "$work/init.log" || fail "the trial lost its local start command"
@@ -100,6 +100,10 @@ fi
 cd "$app"
 grep -Fxq "title: 'O''Brien''s rota: #1'" design-docs/_index.md || fail "incorrect design title"
 grep -Fxq "title: 'O''Brien''s rota: #1'" backbar.yaml || fail "incorrect declaration title"
+grep -Fxq "contact: 'Studio #3'" design-docs/_index.md || fail "incorrect design contact"
+grep -Fxq "decided-by: 'Studio #3'" design-docs/_index.md || fail "incorrect decision maker"
+grep -Fxq "organisation: 'O''Brien''s Co-op #12'" brand/brand.yaml || fail "incorrect organisation"
+grep -Fxq "contact_email: 'o''brien@example.org'" brand/brand.yaml || fail "incorrect contact address"
 grep -qx 'TIME_ZONE=Australia/Melbourne' deploy/apps/rota/.env.example \
   || fail "init.sh did not write TIME_ZONE from the environment into deploy/apps/rota/.env.example"
 grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack; a new app keeps its own palette unless its author chooses a pack"
