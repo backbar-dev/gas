@@ -92,6 +92,11 @@ copy "$app"
   --organisation "Check Hospital" >"$work/init.log" 2>&1) \
   || { tail -40 "$work/init.log" >&2; fail "init.sh failed"; }
 
+grep -Fq 'make run' "$work/init.log" || fail "the trial lost its local start command"
+if grep -Eq 'git remote add|gh secret set|make image-access' "$work/init.log"; then
+  fail "offline setup gave deployment steps for a trial repository"
+fi
+
 cd "$app"
 grep -Fxq "title: 'O''Brien''s rota: #1'" design-docs/_index.md || fail "incorrect design title"
 grep -Fxq "title: 'O''Brien''s rota: #1'" backbar.yaml || fail "incorrect declaration title"
