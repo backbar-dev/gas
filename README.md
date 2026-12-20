@@ -1,7 +1,7 @@
 # Gas
 
-Gas is Gas, the component of Backbar that gives an author the
-starting point for an app. Backbar is a platform that lets small organisations run small, secure and inexpensive apps built largely with AI help;
+Backbar lets small organisations run small, secure and inexpensive apps
+built largely with AI help.
 [How it fits together](https://github.com/backbar-dev/machine/blob/main/design-docs/how-it-fits-together.md) describes the whole platform. An app made from Gas
 belongs to the Backbar instance that runs it.
 
@@ -22,7 +22,8 @@ you.
 
 ## Starting an app
 
-You need Git, Go 1.21 or later, `make`, and a GitHub account. The app's
+You need Git, Go 1.21 or later and `make`. For a local trial without a
+GitHub account, skip to the `--offline` instructions in step 2. The app's
 `go.mod` names one exact Go release on its `toolchain` line, and Go
 downloads that release the first time it runs; every `make` target and
 every checking tool then uses it, as CI does. Docker is needed only to build
@@ -37,16 +38,12 @@ the browser check.
    describes. A repository under your own account works too, but you set up
    those updates yourself.
 2. Clone your repository and run `scripts/init.sh` from its root. The script
-   asks for the app's name, title, address and data class, and for your name
-   and contact address, renames everything, and runs the tests. Commit and
-   push the result; CI runs on every push. To try the template on your own
-   computer before there is a repository, run `scripts/init.sh --offline`
-   instead: it asks nothing about GitHub, names `example-owner`, and leaves
-   a TODO in `.github/CODEOWNERS` in place of an approver.
+   asks for the app's name, title and data class, your organisation and
+   contact email, and who approves changes. It renames the app and runs
+   the tests. Commit and push the result. CI runs on every push. Agree on
+   the app's web address with the platform owner [when you deploy it](docs/DEPLOYING.md).
 
-   You can also start without **Use this template**, such as on a computer
-   that has Git but no GitHub account. Take a fresh copy of the template and
-   set it up offline:
+   For a local trial without a GitHub account, start from a fresh copy.
 
    ```sh
    git clone --depth 1 https://github.com/backbar-dev/gas.git myapp
@@ -57,7 +54,8 @@ the browser check.
    The copy's remote points at the template, so `init.sh` removes it once
    the copy is set up, and nothing can be pushed back to the template. A
    copy set up with `--offline` names `example-owner` throughout, so it suits
-   a trial. When you know the app's GitHub owner, repository and approver,
+   a trial. It leaves a TODO for the approver in `.github/CODEOWNERS`.
+   When you know the app's GitHub owner, repository and approver,
    take another fresh copy and run `scripts/init.sh` without `--offline`,
    which names them throughout, then add the repository with
    `git remote add origin <its address>`.
@@ -79,7 +77,7 @@ the browser check.
 
 | Path | Holds |
 |---|---|
-| `backbar.yaml` | The app's name, address, data class and every outside connection |
+| `backbar.yaml` | The app's name, title, data class and every outside connection |
 | `internal/web/server.go` | Every route, each with its access level |
 | `internal/web/templates/`, `static/` | Pages, styles and Alpine components |
 | `internal/store/` | SQLite access and numbered migrations |

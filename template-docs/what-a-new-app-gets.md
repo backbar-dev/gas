@@ -2,13 +2,17 @@
 title: What a new app gets
 summary: The parts the starter already has, the platform's checks it already passes, and what the maker still has to get right.
 weight: 1
-lastmod: 2026-12-06
+lastmod: 2026-12-21
 ---
 
-The maker creates a repository from the template on GitHub and runs one
-script, `scripts/init.sh`. The script asks for the app's name, title,
-address and class of information, and for the maker's name and contact
-address. It then renames everything, removes the files that belong only to
+For a local trial, the maker can run `scripts/init.sh --offline` in a fresh
+copy of Gas without a GitHub account. For an app on GitHub, the maker
+creates a repository from the template and runs `scripts/init.sh` in a
+local copy. The script asks for the app's name, title and class of
+information, the maker's name and contact email, and the organisation.
+The maker agrees on the web address with the platform owner at deployment.
+
+The script renames the app, removes the files that belong only to
 the template, regenerates the files built from the code and runs the tests.
 The result is a working app that passes CI on its first push.
 
