@@ -61,8 +61,8 @@ func Load() (Config, error) {
 		SnapshotPath: env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
 		EmailBackend: env("EMAIL_BACKEND", "off"),
 		SMTPHost:     env("SMTP_HOST", ""),
-		SMTPUser:     env("SMTP_USER", ""),
-		SMTPPass:     env("SMTP_PASS", ""),
+		SMTPUser:     env("SMTP_USERNAME", ""),
+		SMTPPass:     env("SMTP_PASSWORD", ""),
 		MembersURL:   env("GATEWAY_MEMBERS_URL", ""),
 		MembersToken: env("GATEWAY_MEMBERS_TOKEN", ""),
 	}
@@ -73,7 +73,7 @@ func Load() (Config, error) {
 		errs = append(errs, err)
 	}
 	c.Zone = zone
-	for _, k := range []string{"PUBLIC_URL", "AUTH_URL", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM", "GATEWAY_MEMBERS_URL", "GATEWAY_MEMBERS_TOKEN"} {
+	for _, k := range []string{"PUBLIC_URL", "AUTH_URL", "SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM", "GATEWAY_MEMBERS_URL", "GATEWAY_MEMBERS_TOKEN"} {
 		if strings.Contains(os.Getenv(k), placeholder) {
 			errs = append(errs, fmt.Errorf("%s still holds the %s placeholder from .env.example", k, placeholder))
 		}
@@ -102,15 +102,18 @@ func Load() (Config, error) {
 	case "off":
 	case "smtp":
 		if c.SMTPHost == "" || c.SMTPUser == "" || c.SMTPPass == "" {
-			errs = append(errs, errors.New("EMAIL_BACKEND=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASS"))
+			errs = append(errs, errors.New("EMAIL_BACKEND=smtp needs SMTP_HOST, SMTP_USERNAME and SMTP_PASSWORD"))
+		}
+		if env("SMTP_PORT", "587") != "587" {
+			errs = append(errs, errors.New("SMTP_PORT must be 587 for SMTP with STARTTLS"))
 		}
 	default:
 		errs = append(errs, fmt.Errorf("EMAIL_BACKEND must be off, log or smtp, not %q", c.EmailBackend))
 	}
-	if c.EmailBackend != "off" {
-		a, err := mail.ParseAddress(env("EMAIL_FROM", ""))
+	if c.EmailBackend == "log" || c.EmailBackend == "smtp" {
+		a, err := mail.ParseAddress(env("MAIL_FROM", ""))
 		if err != nil {
-			errs = append(errs, errors.New("EMAIL_FROM must be an address, such as Starter app <starter@example.org>"))
+			errs = append(errs, errors.New("MAIL_FROM must be an address, such as Starter app <starter@example.org>"))
 		} else {
 			c.EmailFrom = *a
 		}
