@@ -137,7 +137,8 @@ ask time_zone "The time zone in which the app shows and reads dates and times, s
 ask pack "The app's design: own for the app's own palette, or the pack for its role, which is sailcloth for members, chartroom for staff or helm for operators" "own"
 
 fail() { echo "init.sh: $*" >&2; exit 1; }
-[[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || fail "the app name must be lower-case letters, digits and hyphens, starting with a letter"
+# The CLI and this script use starterapp to recognise an untouched template.
+[[ "$name" =~ ^[a-z][a-z0-9-]*$ && "$name" != starterapp ]] || fail "the app name must differ from starterapp and use lower-case letters, digits and hyphens, starting with a letter"
 [[ -n "$title" && "$title" != *$'\n'* && "$title" != *'"'* && "$title" != *'\'* && "$title" != *$'\r'* ]] || fail "the title is required and must be one line without double quotes or backslashes"
 [[ "$module" =~ ^[a-z0-9.-]+(/[A-Za-z0-9._-]+)+$ ]] || fail "the module path must look like github.com/owner/repo"
 [[ "$owner" =~ ^[A-Za-z0-9-]+$ && "$repo" =~ ^[A-Za-z0-9._-]+$ ]] || fail "the GitHub owner and repository are required"
@@ -269,9 +270,18 @@ perl -0pi -e '
   s{ghcr\.io/OWNER/REPO}{$ENV{IMAGE}}g;
 ' "${files[@]}"
 cat "$preview/backbar.yaml" >backbar.yaml
-# Your details in the design docs and the brand.
-perl -pi -e 's{^contact: Your name$}{contact: $ENV{CONTACT}}; s{^decided-by: Your name$}{decided-by: $ENV{CONTACT}}' design-docs/_index.md
-perl -pi -e 's{^organisation: .*$}{organisation: $ENV{ORGANISATION}}; s{^contact_email: .*$}{contact_email: $ENV{CONTACT_EMAIL}}' brand/brand.yaml
+# Quote the contact and organisation as YAML strings so a name such as
+# Studio #3 keeps its number in both the design notes and the footer.
+perl -pi -e '
+  sub yaml_string {
+    my $value = shift;
+    $value =~ s/\x27/\x27\x27/g;
+    return "\x27$value\x27";
+  }
+  s{^(contact|decided-by): Your name$}{"$1: " . yaml_string($ENV{CONTACT})}e;
+  s{^organisation: .*$}{"organisation: " . yaml_string($ENV{ORGANISATION})}e;
+  s{^contact_email: .*$}{"contact_email: " . yaml_string($ENV{CONTACT_EMAIL})}e;
+' design-docs/_index.md brand/brand.yaml
 # The app's README replaces the template's, which describes starting an app.
 mv docs/README.app.md README.md
 # The template's approver is replaced by yours, in CODEOWNERS only.
