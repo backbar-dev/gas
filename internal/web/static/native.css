@@ -318,8 +318,9 @@
     backdrop-filter: blur(16px) saturate(170%);
     box-shadow: var(--layer-shadow);
   }
-  .tabbar ul { display: flex; margin: 0; padding: 0; list-style: none; }
-  .tabbar li { flex: 1 1 0; min-width: 0; }
+  /* Wrap whole tabs first. A label wider than the bar can still break. */
+  .tabbar ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+  .tabbar li { flex: 1 1 max-content; min-width: 44px; max-width: 100%; }
   .tabbar a, .tabbar button {
     position: relative;
     display: flex;
@@ -329,7 +330,7 @@
     gap: 2px;
     width: 100%;
     min-height: var(--tabbar-h);
-    padding: var(--space-1);
+    padding: var(--space-1) 4px;
     border: 0;
     background: none;
     color: var(--brand-muted);
@@ -377,6 +378,14 @@
   .sheet::backdrop { background: rgb(0 0 0 / 0.35); }
   .sheet-title { margin-bottom: var(--space-3); font-size: var(--text-xl); }
   .sheet-who .menu-who-label, .sheet-who .menu-who-name { display: block; }
+}
+
+/* Without script the bar cannot be measured. Keep it below the masthead
+   in document order so wrapped tabs leave the footer reachable. */
+@media (max-width: 699px) and (scripting: none) {
+  :root:has(.native[data-material] .tabbar) { --bottom-inset: env(safe-area-inset-bottom); }
+  .tabbar { position: static; z-index: auto; padding-bottom: 0; }
+  [data-material="glass"] .tabbar { margin: 10px; }
 }
 @keyframes bar-title { to { opacity: 1; } }
 
