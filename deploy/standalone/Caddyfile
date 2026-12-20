@@ -1,7 +1,6 @@
-# Caddy for the standalone profile. The app's own routes come from
-# apps/starterapp.caddy, which the app generates from its code (make
-# generate) and which is the same file the platform serves. It uses three
-# guards, defined below in terms of Authelia:
+# Caddy for the standalone profile. The app generates apps/starterapp.caddy
+# from its code with make generate. The routes use three guards defined
+# below in terms of Authelia.
 #
 #   strip_public                  inside reverse_proxy, on a public route
 #   role "<app>" "<role>" <host>  a signed-in person who holds the role

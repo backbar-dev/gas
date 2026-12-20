@@ -1,11 +1,14 @@
 # Running the app without the platform
 
 The app can run on any Linux host with Docker, without the platform
-and its sign-in gateway. The files in `deploy/standalone/` start three
-containers: Caddy, which serves the app over HTTPS; Authelia, which signs
-people in; and the app. Caddy reads the same generated routes,
-`deploy/apps/starterapp/starterapp.caddy`, that the platform reads, so every
-page keeps the access level the code gives it.
+and its sign-in gateway. The files in `deploy/standalone/` start the app
+alongside Caddy, which serves it over HTTPS, and Authelia, which signs
+people in.
+
+For this profile, Caddy reads `deploy/apps/starterapp/starterapp.caddy`,
+which `make generate` builds from the app's code. On Backbar, Machine
+generates each copy's routes from `backbar.yaml` and `backbar-decisions.yaml`
+as described in [Deploying the app](DEPLOYING.md).
 
 `scripts/standalone-check.sh` starts this profile with test people and checks
 its boundary. `make standalone` and `make ci` run the check on your computer,

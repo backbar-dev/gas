@@ -144,7 +144,9 @@ in the server's decisions.
 
 An app made from the template does not need the platform to run.
 `deploy/standalone/` runs it on any Linux host with Docker, behind Caddy and
-Authelia, with the same generated routes that the platform uses.
+Authelia. The app generates the standalone routes. On Backbar, Machine
+generates the routes for each copy from the app's declaration and the
+server owner's decisions.
 `docs/STANDALONE.md` sets out the steps, what the platform no longer does for
 you, where the trust boundary lies, and how to bring the data across. The
 template's CI checks the profile on every change, and `make standalone` checks
