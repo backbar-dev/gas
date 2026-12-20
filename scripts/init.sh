@@ -80,10 +80,14 @@ done
 # template itself, rather than made with "Use this template", still points
 # at the template: that remote names nothing about this app, and the script
 # removes it once the copy is set up, so that nothing is pushed back there.
+is_template_url() {
+  [[ "$1" =~ ^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)backbar-dev/gas(\.git)?/?$ ]]
+}
 remote="$(git remote get-url origin 2>/dev/null || true)"
-template_remote=0
-if [[ "$remote" =~ github\.com[:/][^/]+/gas(\.git)?/?$ ]]; then
-  template_remote=1
+template_fetch="" template_push=""
+if is_template_url "$remote"; then
+  template_fetch="$(git remote get-url --all origin 2>/dev/null || true)"
+  template_push="$(git remote get-url --push --all origin 2>/dev/null || true)"
   remote=""
 fi
 if [[ "$remote" =~ github\.com[:/]([^/]+)/([^/.]+)(\.git)?$ ]]; then
@@ -305,15 +309,21 @@ fi
 
 echo "Regenerating the Caddy snippet, the connections page, the records page and the declaration."
 scripts/generate-files.sh
+
+# Once generation succeeds, make test can rerun the checks on the new app.
+# Detach origin only if both of its URLs still point at the original template.
+if is_template_url "$template_fetch" && is_template_url "$template_push" \
+  && [[ "$(git remote get-url --all origin 2>/dev/null)" == "$template_fetch" \
+     && "$(git remote get-url --push --all origin 2>/dev/null)" == "$template_push" ]]; then
+  git remote remove origin
+  echo "Removed the remote, which pointed at the template. Add your own repository with: git remote add origin <its address>"
+fi
+rm -- "$0"
+
 echo "Running the tests."
 go vet ./...
 go test -tags kittest ./...
 
-rm -- "$0"
-if [[ $template_remote -eq 1 ]]; then
-  git remote remove origin
-  echo "Removed the remote, which pointed at the template. Add your own repository with: git remote add origin <its address>"
-fi
 echo
 echo "The app is set up. Commit the result, then read AGENTS.md before adding features."
 echo "Run it locally with: make run"
