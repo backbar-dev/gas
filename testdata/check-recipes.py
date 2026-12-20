@@ -87,7 +87,7 @@ def main():
     y = open(y_path).read()
     for lang, b in blocks:
         if lang == "yaml" and not b.startswith("    volumes:"):
-            for prefix in ("circuit:\n  records:\n", "roles:\n", "routes:\n"):
+            for prefix in ("circuit:\n  records:\n", "roles:\n", "routes:\n", "settings:\n"):
                 if b.startswith(prefix):
                     if y.count("\n" + prefix) != 1:
                         sys.exit(f"FAIL missing or ambiguous {prefix.strip()} in backbar.yaml")
