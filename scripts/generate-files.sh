@@ -6,12 +6,31 @@ cd "$(dirname "$0")/.."
 work="$(mktemp -d ./.generate.XXXXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
-go build -o "$work/server" ./cmd/server
-"$work/server" -caddy >"$work/starterapp.caddy"
-"$work/server" -connections >"$work/connections.md"
-"$work/server" -records >"$work/records.md"
-"$work/server" -declaration >"$work/declaration.json"
+outputs=()
+render() {
+  local target=$1 parent=${1%/*} staged="$work/${1##*/}"
+  if [[ ! -d $parent || ! -w $parent || ! -x $parent ]]; then
+    echo "generate-files.sh: cannot write to $parent/" >&2
+    exit 1
+  fi
+  if [[ -L $target || ( -e $target && ! -f $target ) ]]; then
+    echo "generate-files.sh: expected a regular file or no file at $target" >&2
+    exit 1
+  fi
+  # Keep an existing file's mode. A new file follows the caller's umask.
+  if [[ -f $target ]]; then
+    cp -p "$target" "$staged"
+  fi
+  "$work/server" "$2" >"$staged"
+  outputs+=("$target")
+}
 
-mv "$work/starterapp.caddy" deploy/apps/starterapp/
-mv "$work/connections.md" "$work/records.md" design-docs/
-mv "$work/declaration.json" deploy/
+go build -o "$work/server" ./cmd/server
+render deploy/apps/starterapp/starterapp.caddy -caddy
+render design-docs/connections.md -connections
+render design-docs/records.md -records
+render deploy/declaration.json -declaration
+
+for target in "${outputs[@]}"; do
+  mv "$work/${target##*/}" "$target"
+done

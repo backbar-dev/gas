@@ -37,7 +37,7 @@ repository, the owner records the pinned image and grants for this copy in
 the pair and generates the Compose file and Caddy site. The owner adds the
 copy to the server's `include:` list and renders the routes.
 
-The owner checks the app's settings and the generated backup plan. An
+The owner checks the app's settings and any generated backup plan. An
 administrator signs the new copy with a trusted SSH key. After deployment
 the owner verifies the app and gives the agreed roles to the people who
 need them. [Deploying the app](https://github.com/backbar-dev/gas/blob/main/docs/DEPLOYING.md) describes these steps.
