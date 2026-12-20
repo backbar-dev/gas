@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"html"
 	"regexp"
 	"strings"
 	"testing"
@@ -23,7 +24,6 @@ func TestNativeShell(t *testing.T) {
 	h := newServer(t, site)
 	body := get(h, "/notes", "ann@example.org", "user").Body.String()
 	for _, want := range []string{
-		`<title>Shared notes – Starter app</title>`,
 		`/static/native.min.css?v=`, `/static/js/native.js?v=`,
 		`class="layout layout--pack native" data-material="layers" data-nav="top" data-texture="none" data-states="symbols" data-masthead="plain"`,
 		`<p class="bar-title" aria-hidden="true">Shared notes</p>`,
@@ -42,8 +42,12 @@ func TestNativeShell(t *testing.T) {
 	if strings.Contains(body, "fonts/atkinson-hyperlegible-next.woff2") {
 		t.Error("the native shell still preloads the version 1 body font")
 	}
+	// init.sh replaces the site title with the author's text, which the layout escapes.
+	if !strings.Contains(html.UnescapeString(body), "<title>Shared notes – "+site.Title+"</title>") {
+		t.Error("the notes title must include the page and app names")
+	}
 	home := get(h, "/", "", "").Body.String()
-	if !strings.Contains(home, "<title>"+site.Title+"</title>") || strings.Contains(home, `class="bar-title"`) {
+	if !strings.Contains(html.UnescapeString(home), "<title>"+site.Title+"</title>") || strings.Contains(home, `class="bar-title"`) {
 		t.Error("the home page repeats the app name as a page title")
 	}
 	if strings.Contains(home, `class="tabbar"`) {
