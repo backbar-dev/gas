@@ -2668,12 +2668,16 @@ loopback address a test server would use.
 
 ## Sending email
 
-Declare email and the starter's switch in `backbar.yaml`. If the app
-already has a `settings` list, add the entry to it.
+Declare email in `backbar.yaml`.
 
 ```yaml
 email:
   purpose: Tells the rota coordinator when a swap is requested
+```
+
+Add the starter's email switch to the existing `settings` list.
+
+```yaml
 settings:
   - name: EMAIL_BACKEND
     secret: false
