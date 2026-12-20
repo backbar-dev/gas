@@ -74,14 +74,14 @@ func main() {
 		fatal(err)
 	}
 	if *connections {
-		fmt.Print(m.ConnectionsPage())
+		writeStdout(m.ConnectionsPage())
 		return
 	}
 	if *records {
 		// Every ownership.Unrestricted reason is registered when the
 		// program starts, from the store's and the handlers' package-level
 		// variables, so the page lists them all without a database.
-		fmt.Print(ownership.Page(m))
+		writeStdout(ownership.Page(m))
 		return
 	}
 	if *members != "" {
@@ -123,7 +123,7 @@ func main() {
 		}
 		rt := srv.Routes()
 		if *routes {
-			fmt.Print(rt.Table())
+			writeStdout(rt.Table())
 			return
 		}
 		if *decl {
@@ -135,14 +135,14 @@ func main() {
 			if err != nil {
 				fatal(err)
 			}
-			os.Stdout.Write(b)
+			writeStdout(string(b))
 			return
 		}
 		out, err := rt.Caddy(declaration.Site(m))
 		if err != nil {
 			fatal(err)
 		}
-		fmt.Print(out)
+		writeStdout(out)
 		return
 	}
 
@@ -261,6 +261,12 @@ func envOr(k, def string) string {
 		return v
 	}
 	return def
+}
+
+func writeStdout(text string) {
+	if _, err := os.Stdout.WriteString(text); err != nil {
+		fatal(err)
+	}
 }
 
 func fatal(err error) {

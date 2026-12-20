@@ -38,8 +38,33 @@ if (cd "$work/retry" && make generate >"$work/generate.log" 2>&1); then
   fail "make generate accepted site: false"
 fi
 grep -Fq '$.site: expected object' "$work/generate.log" || { cat "$work/generate.log" >&2; fail "expected a site error"; }
-for output in deploy/apps/starterapp/starterapp.caddy design-docs/connections.md design-docs/records.md deploy/declaration.json; do
+early_outputs=(deploy/apps/starterapp/starterapp.caddy design-docs/connections.md design-docs/records.md)
+for output in "${early_outputs[@]}" deploy/declaration.json; do
   cmp "$work/original/$output" "$work/retry/$output" || fail "a failed generation changed $output"
+done
+
+# A read-only stdout must fail generation even when the data is valid.
+(cd "$work/original" && go build -o "$work/render" ./cmd/server)
+for flag in -caddy -connections -records -declaration -routes; do
+  "$work/render" "$flag" >/dev/null
+  if "$work/render" "$flag" 1<"$work/original/backbar.yaml" 2>"$work/write.log"; then
+    fail "$flag ignored a failed write"
+  fi
+done
+
+# A blocked final destination must leave earlier outputs intact.
+cp "$work/original/backbar.yaml" "$work/retry/backbar.yaml"
+rm "$work/retry/deploy/declaration.json"
+mkdir "$work/retry/deploy/declaration.json"
+for output in "${early_outputs[@]}"; do
+  printf 'Previous output: %s\n' "$output" >"$work/retry/$output"
+done
+if (cd "$work/retry" && make generate >"$work/blocked-output.log" 2>&1); then
+  fail "make generate accepted a directory at deploy/declaration.json"
+fi
+for output in "${early_outputs[@]}"; do
+  printf 'Previous output: %s\n' "$output" | cmp - "$work/retry/$output" \
+    || fail "a blocked declaration destination changed $output"
 done
 
 bad="$work/bad"

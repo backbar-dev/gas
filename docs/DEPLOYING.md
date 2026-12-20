@@ -48,7 +48,7 @@ Use the Machine checkout pinned at `scaffold/` in the server repo.
    private values. Machine supplies `PUBLIC_URL`. For a directory grant,
    Machine also supplies `GATEWAY_MEMBERS_URL`. The administrator sets
    the copy's token as described in [A10.5](https://github.com/backbar-dev/machine/blob/main/spec/backbar-yaml/v1/README.md#a105-optional-extensions).
-   Check `backup.plan` against the storage the app declares.
+   If Machine generates `backup.plan`, check it against the storage the app declares.
 3. **Approve the copy.** Confirm DNS for the app's address and check the
    generated files. A new copy needs an administrator's SSH signature
    under [the two-signature rule](https://github.com/backbar-dev/machine/blob/main/spec/backbar-yaml/v1/README.md#a71-how-a-change-is-accepted-the-two-signature-rule).
