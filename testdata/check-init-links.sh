@@ -106,8 +106,11 @@ grep -Fxq "organisation: 'O''Brien''s Co-op #12'" brand/brand.yaml || fail "inco
 grep -Fxq "contact_email: 'o''brien@example.org'" brand/brand.yaml || fail "incorrect contact address"
 grep -Fxq '#MAIL_FROM=rota@example.org' deploy/apps/rota/.env.example \
   || fail "the example sender must use the app name even when the title contains punctuation"
-grep -qx 'TIME_ZONE=Australia/Melbourne' deploy/apps/rota/.env.example \
-  || fail "init.sh did not write TIME_ZONE from the environment into deploy/apps/rota/.env.example"
+grep -A1 -Fx '  - name: TIME_ZONE' backbar.yaml | grep -Fxq '    default: "Australia/Melbourne"' \
+  || fail "the app declaration lost the chosen time zone"
+for example in deploy/apps/rota/.env.example deploy/standalone/app.env.example; do
+  grep -Fxq 'TIME_ZONE=Australia/Melbourne' "$example" || fail "incorrect time zone in $example"
+done
 grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack; a new app keeps its own palette unless its author chooses a pack"
 [[ ! -e internal/web/v1_golden_test.go && ! -e brand/v1_golden_test.go ]] || fail "init.sh left the template's version 1 golden tests in the app"
 others="$(find testdata -mindepth 1 2>/dev/null || true)"

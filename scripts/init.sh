@@ -211,6 +211,7 @@ perl -0pe '
   $title =~ s/\x27/\x27\x27/g;
   s{Starter app}{$title}g;
   s{^  class: none$}{  class: $ENV{DATA_CLASS}}m;
+  s{^(  - name: TIME_ZONE\n    default: )"UTC"$}{$1"$ENV{ZONE}"}m;
 ' backbar.yaml >"$preview/backbar.yaml"
 cat >"$preview/check.go" <<'GO'
 package main
@@ -299,9 +300,9 @@ SUBNET="$(( 128 + $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % 127 ))" \
   perl -pi -e 's{\b10\.232\.201\.}{10.232.$ENV{SUBNET}.}g' deploy/apps/starterapp/docker-compose.yml deploy/standalone/docker-compose.yml
 mv deploy/apps/starterapp "deploy/apps/$name"
 [[ -f deploy/apps/$name/starterapp.caddy ]] && mv "deploy/apps/$name/starterapp.caddy" "deploy/apps/$name/$name.caddy"
-# The app's time zone, which the platform owner copies into the server's
-# settings with the rest, and which make run uses.
-perl -pi -e 's{^#?TIME_ZONE=.*$}{TIME_ZONE=$ENV{ZONE}}' "deploy/apps/$name/.env.example"
+# Keep make run and the standalone example on the same clock as the declaration.
+perl -pi -e 's{^#?TIME_ZONE=.*$}{TIME_ZONE=$ENV{ZONE}}' \
+  "deploy/apps/$name/.env.example" deploy/standalone/app.env.example
 
 if [[ "$pack" != own ]]; then
   echo "Copying the $pack pack."

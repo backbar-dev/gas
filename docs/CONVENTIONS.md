@@ -38,9 +38,9 @@ Every form works without JavaScript: give it `method` and `action` as well as
 
 - Store times as RFC 3339 strings in UTC. Show them in the app's time zone
   with the `date` template function. The time zone is the `TIME_ZONE`
-  setting, which `scripts/init.sh` writes into the server bundle's
-  `.env.example` and `make run` reads from there; see "Dates, times and time
-  zones" in `docs/RECIPES.md`.
+  setting. `scripts/init.sh` writes its default into `backbar.yaml` and uses
+  the same zone for `make run` and the standalone example. See "Dates, times
+  and time zones" in `docs/RECIPES.md`.
 - Store text as the person typed it, trimmed. Escaping happens in the
   template, never before saving.
 

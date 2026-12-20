@@ -6,6 +6,11 @@ site:
     command: [CMD, /app, -healthcheck]
 data:
   class: none
+settings:
+  - name: TIME_ZONE
+    default: "UTC"
+    secret: false
+    required: false
 storage:
   - path: /data
     kind: data

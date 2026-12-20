@@ -1708,12 +1708,12 @@ says there who may add them and which column records who did.
 ## Dates, times and time zones
 
 The app has one time zone, `TIME_ZONE`, such as `Australia/Melbourne`.
-`scripts/init.sh` asks for it when the app is created and writes it into the
-server bundle's `.env.example`, and the platform owner sets the same value in
-the server's settings. Without it the app uses UTC and logs a warning at
-start-up. `s.zone` holds the zone. The kit's `wallclock` package embeds the
-time-zone database, so the image needs none of its own. Five rules hold
-throughout:
+`scripts/init.sh` records the chosen zone as the default in `backbar.yaml`.
+The platform owner can override it for a copy. `make run` and the standalone
+example start with the same zone. Without `TIME_ZONE` the app uses UTC and
+logs a warning at start-up. `s.zone` holds the zone. The kit's `wallclock`
+package embeds the time-zone database, so the image needs none of its own.
+Five rules apply throughout.
 
 - Store every instant in UTC with `wallclock.Stamp`. Every stamp has the
   same width, so SQL that compares two stamps compares the instants.
