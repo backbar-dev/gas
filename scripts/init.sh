@@ -319,7 +319,10 @@ if is_template_url "$template_fetch" && is_template_url "$template_push" \
   && [[ "$(git remote get-url --all origin 2>/dev/null)" == "$template_fetch" \
      && "$(git remote get-url --push --all origin 2>/dev/null)" == "$template_push" ]]; then
   git remote remove origin
-  echo "Removed the remote, which pointed at the template. Add your own repository with: git remote add origin <its address>"
+  echo "Removed the remote, which pointed at the template."
+  if [[ $offline -eq 0 ]]; then
+    echo "Add your own repository with: git remote add origin <its address>"
+  fi
 fi
 rm -- "$0"
 
@@ -328,12 +331,14 @@ go vet ./...
 go test -tags kittest ./...
 
 echo
+if [[ $offline -eq 1 ]]; then
+  echo "This copy is set up for a local trial. Read AGENTS.md before adding features."
+  echo "Run it locally with: make run"
+  echo "For the real app, start again from a fresh copy and run scripts/init.sh without --offline."
+  exit 0
+fi
 echo "The app is set up. Commit the result, then read AGENTS.md before adding features."
 echo "Run it locally with: make run"
-if [[ $offline -eq 1 ]]; then
-  echo "This copy was set up offline, for a trial. It names example-owner and has no approver."
-  echo "For the real app, start again from a fresh copy and run scripts/init.sh without --offline."
-fi
 echo "When the app goes on a server, the platform owner turns on push to deploy with:"
 echo "  gh secret set RENOVATE_DISPATCH_TOKEN -R $owner/$repo"
 echo "Once CI on main has published the image, check whether the server can pull it"
