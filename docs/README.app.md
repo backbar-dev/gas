@@ -64,8 +64,11 @@ do with it.
 ## Portability
 
 The app does not need the platform to run. `deploy/standalone/` runs it on
-any Linux host with Docker, behind Caddy and Authelia, with the same generated
-routes that the platform uses. `docs/STANDALONE.md` sets out the steps, what
-the platform no longer does for you, where the trust boundary lies, and how to
-bring the data across. `make standalone` checks the profile on your computer,
-and `make ci` runs the same check.
+any Linux host with Docker, behind Caddy and Authelia. The app generates
+the standalone routes. On Backbar, Machine generates the routes for each
+copy from the app's declaration and the server owner's decisions.
+
+`docs/STANDALONE.md` sets out the steps, what the platform no longer does
+for you, where the trust boundary lies, and how to bring the data across.
+`make standalone` checks the profile on your computer, and `make ci` runs
+the same check.
