@@ -43,13 +43,17 @@ def sign_in(page, identity):
     page.click("form button")
 
 
-def has_notes(browser):
-    """Whether the starter's notes page is still in the app."""
-    ctx = browser.new_context()
+def has_notes(browser, problems):
+    """Look for the starter's notes and their phone link with scripts off."""
+    ctx = browser.new_context(viewport={"width": 320, "height": 800}, java_script_enabled=False)
     page = ctx.new_page()
     sign_in(page, "staff@example.org|user")
     page.wait_for_load_state("networkidle")
     resp = page.goto(BASE + "/notes")
+    if resp is not None and resp.status == 200:
+        current = page.locator('nav a[href="/notes"][aria-current="page"]:visible')
+        if not current.count():
+            problems.append("The current /notes link is hidden or missing at 320px without scripts")
     ctx.close()
     return resp is not None and resp.status != 404
 
@@ -91,7 +95,7 @@ def main():
     warnings = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        notes = has_notes(browser)
+        notes = has_notes(browser, problems)
         pages = PAGES if notes else [pg for pg in PAGES if pg[0] != "/notes"]
         for width in WIDTHS:
             for path, identity in pages:
