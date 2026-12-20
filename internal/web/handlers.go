@@ -10,7 +10,12 @@ import (
 )
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "home.html", s.site.Title, nil)
+	// The layout already names the app. Keep the original title for v1 pages.
+	title := s.site.Title
+	if s.site.Native {
+		title = ""
+	}
+	s.render(w, r, http.StatusOK, "home.html", title, nil)
 }
 
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
