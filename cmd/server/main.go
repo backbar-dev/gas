@@ -241,7 +241,7 @@ func snapshotLoop(ctx context.Context, log *slog.Logger, dbPath, dest string) {
 func mailer(cfg config.Config, log *slog.Logger) mail.Sender {
 	switch cfg.EmailBackend {
 	case "smtp":
-		return mail.SMTP{Host: cfg.SMTPHost, Port: 587, Username: cfg.SMTPUser, Password: cfg.SMTPPass}
+		return mail.SMTP{Host: cfg.SMTPHost, Username: cfg.SMTPUser, Password: cfg.SMTPPass}
 	case "log":
 		return mail.Log{Logger: log}
 	}

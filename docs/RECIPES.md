@@ -2644,12 +2644,24 @@ loopback address a test server would use.
 
 ## Sending email
 
-Declare it in `backbar.yaml`:
+Declare email and the starter's switch in `backbar.yaml`. If the app
+already has a `settings` list, add the entry to it.
 
 ```yaml
 email:
   purpose: Tells the rota coordinator when a swap is requested
+settings:
+  - name: EMAIL_BACKEND
+    secret: false
+    required: false
+    default: "off"
+    purpose: Set to smtp to send mail or leave off to disable it
 ```
+
+The server operator records `grants.email` and its reason in the copy's
+`backbar-decisions.yaml`. The grant covers the relay settings and sender
+address. Leave those five names out of `settings` and the relay out of
+`outbound`.
 
 Then send through `s.mail`:
 
@@ -2673,10 +2685,13 @@ func (s *Server) tellCoordinator(ctx context.Context, to, link string) error {
 }
 ```
 
-Locally, `make run` prints each email to the log. On the server, set
-`EMAIL_BACKEND=smtp` and the SMTP settings in `.env`; the platform owner
-mints the SES credentials. Build links from `s.cfg.PublicURL`, never from
-the request.
+Locally, `make run` sets `EMAIL_BACKEND=log` and `MAIL_FROM` and prints each
+email to the log. On a server, set `EMAIL_BACKEND=smtp`, `MAIL_FROM`,
+`SMTP_USERNAME` and `SMTP_PASSWORD` in the app's settings. Use the server's
+`SMTP_HOST` and `SMTP_PORT` when supplied. Otherwise set `SMTP_HOST`.
+The starter uses STARTTLS on port 587, Circuit's default. The platform
+owner mints the SES credentials. Build links from `s.cfg.PublicURL`,
+never from the request.
 
 To queue each message rather than send it inside the request, or to send
 to the demonstration's captured inbox, see "Email through the job queue".
@@ -2951,6 +2966,11 @@ the request must not wait for the mail server, or when the app sends mail
 to the demonstration's captured inbox. "Sending email" above sends inside
 the request; this recipe queues each message instead.
 
+Keep the email declaration in "Sending email". Add `MAIL_TRANSPORT` to
+the same `settings` list as an optional, nonsecret setting. Apps that use
+the captured inbox also declare `MAIL_CAPTURE_ADDR` and
+`MAIL_CAPTURE_DOMAIN` there.
+
 The kit chooses the transport from `MAIL_TRANSPORT`. Use it only when that
 setting is present, and keep the starter's `mailer` otherwise, so that a
 server without the setting keeps the starter's protections: `EMAIL_BACKEND`
@@ -3002,16 +3022,13 @@ is never queued.
 
 The traps are these:
 
-- The SMTP setting names differ from the starter's: the kit reads
-  `SMTP_USERNAME` and `SMTP_PASSWORD`, where the starter reads `SMTP_USER`
-  and `SMTP_PASS`. Tell the platform owner which the app uses.
 - `MAIL_TRANSPORT=log` prints whole messages, which on a server reach the
   shipped logs. In `internal/config/config.go`, refuse it unless
   `PUBLIC_URL` is local, as the starter refuses `EMAIL_BACKEND=log`.
-- The From address comes from `EMAIL_FROM`, which the starter reads only
-  when `EMAIL_BACKEND` is not `off`. Read it in `config.Load` whenever
-  `MAIL_TRANSPORT` is set too. With the capture transport, the From and
-  any Reply-To must be at `MAIL_CAPTURE_DOMAIN`, such as
+- The From address comes from `MAIL_FROM`, which the starter reads for
+  `EMAIL_BACKEND=log` and `EMAIL_BACKEND=smtp`. Read it in `config.Load`
+  whenever `MAIL_TRANSPORT` is set too. With the capture transport, the From
+  and any Reply-To must be at `MAIL_CAPTURE_DOMAIN`, such as
   `Requests <requests@demo.example.invalid>`.
 - With `MAIL_TRANSPORT` unset and `EMAIL_BACKEND=off`, the Mailer wraps
   the starter's `noMail`, and a queued message is lost after its retries.

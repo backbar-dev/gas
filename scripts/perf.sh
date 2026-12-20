@@ -157,7 +157,7 @@ listen="127.0.0.1:${PORT}"
 # k6 sends the identity headers from loopback, which stands for the proxy.
 env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" BACKBAR_PROXY_ADDRESS=127.0.0.1 \
   SQLITE_PATH="$work/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
-  EMAIL_BACKEND=log EMAIL_FROM='Perf <perf@example.org>' \
+  EMAIL_BACKEND=log MAIL_FROM='Perf <perf@example.org>' \
   bin/perf-server >"$OUT/server.log" 2>&1 &
 pid=$!
 

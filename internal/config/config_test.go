@@ -71,15 +71,15 @@ func TestZoneUnsetWarning(t *testing.T) {
 func TestRefusals(t *testing.T) {
 	cases := map[string]map[string]string{
 		"no public url":        {"PUBLIC_URL": ""},
-		"placeholder":          {"PUBLIC_URL": "https://x.example.org", "EMAIL_BACKEND": "smtp", "SMTP_HOST": "h", "SMTP_USER": "u", "SMTP_PASS": "CHANGE_ME"},
+		"placeholder":          {"PUBLIC_URL": "https://x.example.org", "EMAIL_BACKEND": "smtp", "SMTP_HOST": "smtp.example.invalid", "SMTP_USERNAME": "test-user", "SMTP_PASSWORD": "CHANGE_ME", "MAIL_FROM": "test@example.invalid"},
 		"smtp missing":         {"PUBLIC_URL": "https://x.example.org", "EMAIL_BACKEND": "smtp"},
 		"bad backend":          {"PUBLIC_URL": "https://x.example.org", "EMAIL_BACKEND": "carrier-pigeon"},
-		"bad from":             {"PUBLIC_URL": "http://127.0.0.1:8080", "EMAIL_BACKEND": "log", "EMAIL_FROM": "not an address"},
+		"bad from":             {"PUBLIC_URL": "http://127.0.0.1:8080", "EMAIL_BACKEND": "log", "MAIL_FROM": "not an address"},
 		"http on a server":     {"PUBLIC_URL": "http://starter.example.org"},
 		"path":                 {"PUBLIC_URL": "https://starter.example.org/app"},
 		"credentials":          {"PUBLIC_URL": "https://u:p@starter.example.org"},
 		"query":                {"PUBLIC_URL": "https://starter.example.org/?x=1"},
-		"log mail on a server": {"PUBLIC_URL": "https://starter.example.org", "EMAIL_BACKEND": "log", "EMAIL_FROM": "A <a@example.org>"},
+		"log mail on a server": {"PUBLIC_URL": "https://starter.example.org", "EMAIL_BACKEND": "log", "MAIL_FROM": "A <a@example.org>"},
 		"unknown zone":         {"PUBLIC_URL": "https://starter.example.org", "TIME_ZONE": "Australia/Nowhere"},
 		"server's own zone":    {"PUBLIC_URL": "https://starter.example.org", "TIME_ZONE": "Local"},
 	}
@@ -90,8 +90,54 @@ func TestRefusals(t *testing.T) {
 			}
 			if _, err := Load(); err == nil {
 				t.Fatal("accepted")
-			} else if name == "placeholder" && !strings.Contains(err.Error(), "SMTP_PASS") {
+			} else if name == "placeholder" && !strings.Contains(err.Error(), "SMTP_PASSWORD still holds") {
 				t.Fatalf("error does not name the setting: %v", err)
+			}
+		})
+	}
+}
+
+func TestSMTP(t *testing.T) {
+	t.Setenv("PUBLIC_URL", "https://starter.example.org")
+	t.Setenv("EMAIL_BACKEND", "")
+	t.Setenv("SMTP_HOST", "smtp.example.invalid")
+	t.Setenv("SMTP_PORT", "587")
+	t.Setenv("SMTP_USERNAME", "test-user")
+	t.Setenv("SMTP_PASSWORD", "test-password")
+	t.Setenv("MAIL_FROM", "Test <test@example.invalid>")
+
+	c, err := Load()
+	if err != nil || c.EmailBackend != "off" || c.EmailFrom.Address != "" {
+		t.Fatalf("SMTP settings without an opt-in: backend %q, error %v", c.EmailBackend, err)
+	}
+
+	t.Setenv("EMAIL_BACKEND", "smtp")
+	for _, port := range []string{"", "587"} {
+		t.Setenv("SMTP_PORT", port)
+		c, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.EmailBackend != "smtp" || c.SMTPHost != "smtp.example.invalid" ||
+			c.SMTPUser != "test-user" || c.SMTPPass != "test-password" || c.EmailFrom.Address != "test@example.invalid" || c.EmailFrom.Name != "Test" {
+			t.Fatal("SMTP settings were not loaded")
+		}
+	}
+
+	for _, tc := range []struct {
+		setting string
+		value   string
+	}{
+		{"SMTP_PORT", "465"},
+		{"SMTP_PORT", "invalid"},
+		{"SMTP_USERNAME", ""},
+		{"SMTP_PASSWORD", ""},
+		{"MAIL_FROM", ""},
+	} {
+		t.Run(tc.setting+"/"+tc.value, func(t *testing.T) {
+			t.Setenv(tc.setting, tc.value)
+			if _, err := Load(); err == nil || !strings.Contains(err.Error(), tc.setting) {
+				t.Fatalf("expected error naming %s, got %v", tc.setting, err)
 			}
 		})
 	}
@@ -100,8 +146,12 @@ func TestRefusals(t *testing.T) {
 func TestLocalDevelopment(t *testing.T) {
 	t.Setenv("PUBLIC_URL", "http://127.0.0.1:8080")
 	t.Setenv("EMAIL_BACKEND", "log")
-	t.Setenv("EMAIL_FROM", "Dev <dev@example.org>")
-	if _, err := Load(); err != nil {
+	t.Setenv("MAIL_FROM", "Dev <dev@example.org>")
+	c, err := Load()
+	if err != nil {
 		t.Fatalf("local development settings refused: %v", err)
+	}
+	if c.EmailFrom.Address != "dev@example.org" || c.EmailFrom.Name != "Dev" {
+		t.Fatal("local logging did not use MAIL_FROM")
 	}
 }
