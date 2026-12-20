@@ -104,6 +104,8 @@ grep -Fxq "contact: 'Studio #3'" design-docs/_index.md || fail "incorrect design
 grep -Fxq "decided-by: 'Studio #3'" design-docs/_index.md || fail "incorrect decision maker"
 grep -Fxq "organisation: 'O''Brien''s Co-op #12'" brand/brand.yaml || fail "incorrect organisation"
 grep -Fxq "contact_email: 'o''brien@example.org'" brand/brand.yaml || fail "incorrect contact address"
+grep -Fxq '#MAIL_FROM=rota@example.org' deploy/apps/rota/.env.example \
+  || fail "the example sender must use the app name even when the title contains punctuation"
 grep -qx 'TIME_ZONE=Australia/Melbourne' deploy/apps/rota/.env.example \
   || fail "init.sh did not write TIME_ZONE from the environment into deploy/apps/rota/.env.example"
 grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack; a new app keeps its own palette unless its author chooses a pack"

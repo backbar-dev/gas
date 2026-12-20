@@ -113,7 +113,7 @@ func Load() (Config, error) {
 	if c.EmailBackend == "log" || c.EmailBackend == "smtp" {
 		a, err := mail.ParseAddress(env("MAIL_FROM", ""))
 		if err != nil {
-			errs = append(errs, errors.New("MAIL_FROM must be an address, such as Starter app <starter@example.org>"))
+			errs = append(errs, errors.New("MAIL_FROM must be an address, such as starterapp@example.org"))
 		} else {
 			c.EmailFrom = *a
 		}

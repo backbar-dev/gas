@@ -299,8 +299,6 @@ SUBNET="$(( 128 + $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % 127 ))" \
   perl -pi -e 's{\b10\.232\.201\.}{10.232.$ENV{SUBNET}.}g' deploy/apps/starterapp/docker-compose.yml deploy/standalone/docker-compose.yml
 mv deploy/apps/starterapp "deploy/apps/$name"
 [[ -f deploy/apps/$name/starterapp.caddy ]] && mv "deploy/apps/$name/starterapp.caddy" "deploy/apps/$name/$name.caddy"
-# The example sender names the app, not the template.
-perl -pi -e 's{^#MAIL_FROM=.* <starter\@example\.org>$}{#MAIL_FROM=$ENV{TITLE} <$ENV{NAME}\@example.org>}' "deploy/apps/$name/.env.example"
 # The app's time zone, which the platform owner copies into the server's
 # settings with the rest, and which make run uses.
 perl -pi -e 's{^#?TIME_ZONE=.*$}{TIME_ZONE=$ENV{ZONE}}' "deploy/apps/$name/.env.example"
