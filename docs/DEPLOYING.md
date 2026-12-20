@@ -31,17 +31,18 @@ page sets out what each of you does.
 
 ## What the platform owner does
 
-These steps run in the server repo, as the scaffold's
-`docs/04-server-repo.md` describes. The scaffold's
-`docs/16-working-on-a-server.md` covers settings and one-off commands on the
-server in detail (https://github.com/backbar-dev/machine/blob/main/docs/16-working-on-a-server.md).
+Use the Machine checkout pinned at `scaffold/` in the server repo.
+`scaffold/docs/04-server-repo.md` describes how to add a copy, and
+`scaffold/docs/16-working-on-a-server.md` covers settings and one-off commands.
 
-1. **Prepare the copy.** Wait for a Machine release that supports this app.
-   Follow [An app declared in backbar.yaml](https://github.com/backbar-dev/machine/blob/main/docs/04-server-repo.md#an-app-declared-in-backbaryaml)
-   in that release. Put the reviewed `backbar.yaml` in `apps/<copy>/`.
-   Record the pinned image and the grants in `backbar-decisions.yaml`
-   beside it. Check the pair and generate the server files. Include the
-   copy in the server's Compose file and render the routes.
+1. **Prepare the copy.** Follow **An app declared in backbar.yaml** in
+   `scaffold/docs/04-server-repo.md`. If the section is missing or the
+   pinned release does not support the app, wait for the server to adopt
+   a compatible release. Put the reviewed `backbar.yaml` in `apps/<copy>/`
+   and record the pinned image and grants in `backbar-decisions.yaml`
+   beside it. From the server repository root, check the pair and generate
+   the server files. Add `apps/<copy>/docker-compose.yml` to the `include:`
+   list in the root `docker-compose.yml`, then render and check the routes.
 2. **Check the settings and backups.** Use the copy's generated `.env.example`
    for app settings and the server repository's encrypted settings for
    private values. Machine supplies `PUBLIC_URL`. For a directory grant,

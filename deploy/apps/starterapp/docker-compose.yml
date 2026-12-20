@@ -1,7 +1,6 @@
-# Copy this folder to apps/starterapp/ in the server repo, then pin the image
-# by digest (image: ghcr.io/OWNER/REPO:main@sha256:...). CI moves the "main"
-# tag with every build, and the server repo's Renovate proposes each new
-# digest. Renovate leaves this copy unpinned.
+# Reference Compose file for this app. Follow docs/DEPLOYING.md to add a
+# declared server copy. Machine generates apps/<copy>/docker-compose.yml
+# from the declaration and the server's decisions.
 #
 # The line below gives the app's proxy network a fixed subnet of its own.
 # The server's route renderer writes that network, joins Caddy to it at .2,
