@@ -122,11 +122,14 @@ live file taken mid-write may not restore.
 
 ### Bringing the data from the platform
 
-Ask the platform owner for the latest snapshot. By default, the app writes
-it to `/data/snapshot/app.db` inside its container. The platform's backup
-holds the earlier ones. Put the file in `deploy/standalone/` on the new
-host as `app.db`, then stop the app, copy the file into its volume and
-start the app again:
+The latest hourly snapshot may be missing the last change. Pause edits
+and leave the source app running until it writes a snapshot after the
+last save. Ask the platform owner for that snapshot. The default path
+inside the container is `/data/snapshot/app.db`. Check that the copy
+contains the last change and keep edits paused until the move is complete.
+
+Put the verified copy in `deploy/standalone/` on the new host as `app.db`.
+Stop the destination app, copy the file into its volume and start it again.
 
 ```sh
 docker compose stop starterapp
