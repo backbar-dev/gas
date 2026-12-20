@@ -23,6 +23,7 @@ func TestNativeShell(t *testing.T) {
 	h := newServer(t, site)
 	body := get(h, "/notes", "ann@example.org", "user").Body.String()
 	for _, want := range []string{
+		`<title>Shared notes – Starter app</title>`,
 		`/static/native.min.css?v=`, `/static/js/native.js?v=`,
 		`class="layout layout--pack native" data-material="layers" data-nav="top" data-texture="none" data-states="symbols" data-masthead="plain"`,
 		`<p class="bar-title" aria-hidden="true">Shared notes</p>`,
@@ -41,7 +42,11 @@ func TestNativeShell(t *testing.T) {
 	if strings.Contains(body, "fonts/atkinson-hyperlegible-next.woff2") {
 		t.Error("the native shell still preloads the version 1 body font")
 	}
-	if strings.Contains(get(h, "/", "", "").Body.String(), `class="tabbar"`) {
+	home := get(h, "/", "", "").Body.String()
+	if !strings.Contains(home, "<title>"+site.Title+"</title>") || strings.Contains(home, `class="bar-title"`) {
+		t.Error("the home page repeats the app name as a page title")
+	}
+	if strings.Contains(home, `class="tabbar"`) {
 		t.Error("a signed-out page shows the tab bar")
 	}
 }
