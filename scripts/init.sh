@@ -16,6 +16,8 @@
 #   scripts/init.sh --name rota --title "Rota" \
 #     --module github.com/example-owner/rota --owner example-owner --repo rota \
 #     --codeowner example-approver --data-class none \
+#     --contact "Demo Person" --contact-email demo@example.org \
+#     --organisation "Example Organisation" \
 #     --time-zone Australia/Melbourne --yes
 #
 # The design is the app's own palette unless you choose otherwise. The script
@@ -164,8 +166,9 @@ oneline "$organisation" || fail "the organisation is required, on one line witho
 # The app reads the zone with the kit's embedded zone database, so the
 # script checks it the same way.
 time_zone="$(printf '%s' "$time_zone" | tr -d '[:space:]')"
-[[ "$time_zone" =~ ^[A-Za-z0-9/_+-]+$ ]] && go run ./cmd/server -check-zone "$time_zone" 2>/dev/null \
+[[ "$time_zone" =~ ^[A-Za-z0-9/_+-]+$ ]] \
   || fail "the time zone must be named as in the time-zone database, such as Australia/Melbourne or UTC"
+go run ./cmd/server -check-zone "$time_zone"
 # Names that take the app's name with underscores, such as the data volume
 # and the member groups in the recipes, are renamed.
 prefix="${name//-/_}"
