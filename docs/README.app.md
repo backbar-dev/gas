@@ -25,6 +25,8 @@ and Python with Playwright only to run the browser check.
   `AGENTS.md` first; the rules there are the ones CI enforces.
   `docs/RECIPES.md` has worked examples of the usual changes, and
   `docs/SECURITY.md` sets out what keeps the app safe.
+- See how to [adapt the starter's notes](docs/RECIPES.md#adapting-the-starters-notes)
+  for your first workflow.
 - Before each push, run `make generate` and commit what changed, then run
   `make ci`, which runs everything CI runs and lists anything it skipped.
 
