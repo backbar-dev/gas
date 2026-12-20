@@ -268,14 +268,27 @@ def check_notes_form(browser):
     counter = page.inner_text(".hint")
     if counter != "1995 characters left":
         problems.append(f"Alpine counter reads {counter!r}")
-    page.click("form button[type=submit]")
+    # Start the next draft while the first save is still in flight.
+    submit = page.locator("form button[type=submit]")
+
+    def start_next_note(route):
+        if submit.is_enabled():
+            problems.append("a second click can queue an unintended save")
+        page.fill("#note-body", "Next note")
+        route.continue_()
+
+    page.route(BASE + "/notes", start_next_note, times=1)
+    submit.click()
     page.wait_for_selector("#note-list li:has-text('Hello')")
-    # The form clears on htmx's after-request event, which follows the
-    # swap; wait for it, or the next fill races the clearing.
-    try:
-        page.wait_for_function("document.querySelector('#note-body').value === ''", timeout=5000)
-    except Exception:
-        problems.append("the form was not cleared after saving")
+    page.wait_for_selector("form.htmx-request", state="detached")
+    if page.input_value("#note-body") != "Next note":
+        problems.append("saving the previous note cleared the new draft")
+    else:
+        submit.click()
+        page.wait_for_selector("#note-list li:has-text('Next note')")
+        page.wait_for_selector("form.htmx-request", state="detached")
+        if page.input_value("#note-body"):
+            problems.append("the form was not cleared after saving")
     if page.url != BASE + "/notes":
         problems.append(f"htmx did not handle the form; the page moved to {page.url}")
     # A refused note keeps its text and shows why. Spaces pass the

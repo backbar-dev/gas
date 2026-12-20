@@ -16,13 +16,22 @@ document.addEventListener("alpine:init", () => {
   // element doing the reading, not the component.
   Alpine.data("counter", () => ({
     text: "",
+    field: "",
     max: 0,
     init() {
       this.max = Number(this.$el.dataset.max) || 0;
       // Keep what the page was rendered with, such as a refused form shown
       // again: x-model would otherwise replace it with the empty default.
       const box = this.$el.querySelector("textarea, input[type=text]");
-      if (box) { this.text = box.value; }
+      if (box) {
+        this.field = box.name;
+        this.text = box.value;
+      }
+      // A second click must not queue a post of whatever is typed next.
+      // Let htmx disable just the submit button while the form is in flight.
+      if (this.$el.matches("form[hx-post]:not([hx-disabled-elt])")) {
+        this.$el.setAttribute("hx-disabled-elt", "find button[type=submit]");
+      }
     },
     // Characters as the server counts them (Unicode code points), so an emoji
     // counts once, not twice. The server decides; this only informs.
@@ -34,7 +43,11 @@ document.addEventListener("alpine:init", () => {
       return left === 1 ? "1 character left" : left + " characters left";
     },
     clear(event) {
-      if (event.detail && event.detail.successful) { this.text = ""; }
+      // Leave a newer draft in place when an earlier save completes.
+      const sent = event.detail?.requestConfig?.formData;
+      if (event.detail?.successful && sent?.get(this.field) === this.text) {
+        this.text = "";
+      }
     },
   }));
 
