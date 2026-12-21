@@ -38,8 +38,8 @@ the browser check.
    describes. A repository under your own account works too, but you set up
    those updates yourself.
 2. Clone your repository and run `scripts/init.sh` from its root. The script
-   asks for the app's name, title and data class, your organisation and
-   contact email, and who approves changes. It renames the app and runs
+   asks for the app's name, title, data class and time zone, your organisation
+   and contact email, and who approves changes. It renames the app and runs
    the tests. Commit and push the result. CI runs on every push. Agree on
    the app's web address with the platform owner [when you deploy it](docs/DEPLOYING.md).
 
@@ -59,8 +59,12 @@ the browser check.
    take another fresh copy and run `scripts/init.sh` without `--offline`,
    which names them throughout, then add the repository with
    `git remote add origin <its address>`.
-3. Run the app with `make run`, then open
-   `http://127.0.0.1:8080/dev/identity` and choose who you are signed in as.
+3. Run the app with `make run` and open `http://127.0.0.1:8080/`. To change
+   the home page description, edit `internal/web/templates/home.html`.
+   The app embeds its templates, so press `Ctrl+C` in the terminal, run
+   `make run` again and refresh the page.
+
+   Open `http://127.0.0.1:8080/dev/identity` and choose who you are signed in as.
    Enter the roles that person holds in the app, separated by commas, such
    as `user` or `user,admin`. This stand-in for the sign-in service exists
    only in the local build.
