@@ -2785,12 +2785,25 @@ token, as `docs/DEPLOYING.md` describes. Until then, `s.members` answers
 
 ## Receiving a webhook
 
-Declare the sender in `backbar.yaml`:
+Declare the route and its setting in `backbar.yaml`.
 
 ```yaml
 routes:
   - {path: /hooks/github, methods: [POST], who: webhook}
 ```
+
+```yaml
+settings:
+  - name: GITHUB_WEBHOOK_SECRET
+    secret: true
+    required: true
+    purpose: Checks that pushes come from GitHub
+```
+
+Add `GITHUB_WEBHOOK_SECRET=CHANGE_ME` to
+`deploy/apps/starterapp/.env.example`. The server operator records the
+same path and methods, `check: app` and a reason (`why`) under
+`grants.webhooks` in the copy's `backbar-decisions.yaml`.
 
 The handler needs the database and the secret, which do not exist while
 `make generate` lists the routes, so build it in `New` and register whatever
@@ -2808,10 +2821,12 @@ import (
 	"github.com/backbar-dev/circuit/webhook"
 )
 
-// newGitHubHook builds the verified handler. The secret is at least 32
-// characters, set in the server's .env and in GitHub's webhook settings.
+// newGitHubHook leaves the endpoint closed until its setting is present.
 func (s *Server) newGitHubHook(ctx context.Context) (*webhook.Endpoint, error) {
 	secret := os.Getenv("GITHUB_WEBHOOK_SECRET")
+	if secret == "" {
+		return nil, nil
+	}
 	if len(secret) < webhook.MinSecretBytes {
 		return nil, errors.New("GITHUB_WEBHOOK_SECRET must be at least 32 characters")
 	}
@@ -2828,9 +2843,10 @@ func (s *Server) newGitHubHook(ctx context.Context) (*webhook.Endpoint, error) {
 
 ```
 
-Add a field `github *webhook.Endpoint` to `Server`, build it at the end of
-`New`, before `return s, nil`, so the app refuses to start without the
-secret:
+In `internal/web/server.go`, import `context` and
+`github.com/backbar-dev/circuit/webhook`. Add a field
+`github *webhook.Endpoint` to `Server`. Build the endpoint at the end of
+`New`, before `return s, nil`.
 
 ```go
 	if d.Store != nil {
@@ -2840,19 +2856,27 @@ secret:
 	}
 ```
 
-and register it in `Routes`:
+Register it in `Routes`.
 
 ```go
 rt.Handle("POST /hooks/github", access.Webhook("GitHub pushes"), s.github)
 ```
 
 The router accepts only a handler from `webhook.Handler` on a webhook route,
-so a webhook cannot be served without verification. While `make generate`
-lists the routes, `s.github` is nil and answers 404. A delivery that is
-unsigned, badly signed, stale, replayed or too large never reaches the
-function, and a delivery whose function answers anything but 2xx is offered
-again on the sender's retry. Add `GITHUB_WEBHOOK_SECRET=CHANGE_ME` to
-`.env.example`.
+so a webhook cannot be served without verification. During route generation
+or when the setting is absent, `s.github` is nil and answers 404. This lets
+the ordinary tests and container checks run without a key. A nonempty key
+shorter than 32 bytes stops startup. The handler checks the signature
+and body size before passing a delivery to your function. It remembers
+successful GitHub delivery IDs for 90 days. GitHub signs no timestamp.
+
+To enable the endpoint locally, run
+`GITHUB_WEBHOOK_SECRET="$(openssl rand -hex 32)" make run`.
+The server reads this setting from its environment. Editing an example
+file alone leaves it unset. For deployment, follow the
+[settings step](DEPLOYING.md#what-the-platform-owner-does) and use the
+same value in the sender's webhook settings. Machine holds back the copy
+if this required setting is missing. Keep the value out of the repository.
 
 ## Something that runs on a schedule
 
