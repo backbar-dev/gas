@@ -16,8 +16,11 @@ names one exact Go release, which Go downloads the first time it runs; every
 release. Docker is needed only to build the image and run `make ci` in full,
 and Python with Playwright only to run the browser check.
 
-- Run the app with `make run`, then open
-  `http://127.0.0.1:8080/dev/identity` and choose who you are signed in as.
+- Run the app with `make run` and open `http://127.0.0.1:8080/`. To change
+  the home page description, edit `internal/web/templates/home.html`.
+  The app embeds its templates, so press `Ctrl+C` in the terminal, run
+  `make run` again and refresh the page.
+- Open `http://127.0.0.1:8080/dev/identity` and choose who you are signed in as.
   Enter the roles that person holds in the app, separated by commas, such as
   `user` or `user,admin`. This stand-in for the sign-in service exists only
   in the local build.
@@ -27,6 +30,11 @@ and Python with Playwright only to run the browser check.
   `docs/SECURITY.md` sets out what keeps the app safe.
 - See how to [adapt the starter's notes](docs/RECIPES.md#adapting-the-starters-notes)
   for your first workflow.
+- If you change the `TIME_ZONE` default in `backbar.yaml` after setup,
+  `make generate` leaves both example files unchanged. To change the
+  default for `make run`, edit `deploy/apps/starterapp/.env.example`.
+  Set the same zone in `deploy/standalone/app.env.example`. If you already
+  copied it to `app.env`, update that local file too.
 - Before each push, run `make generate` and commit what changed, then run
   `make ci`, which runs everything CI runs and lists anything it skipped.
 
