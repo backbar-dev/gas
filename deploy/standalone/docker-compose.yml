@@ -17,7 +17,7 @@
 # user, no capabilities beyond the one each needs, no new privileges, a
 # read-only root file system, and memory and process limits. Every image
 # except the app's is pinned by digest, and Renovate proposes new digests.
-name: starterapp
+name: "starterapp"
 
 services:
   # Fresh named volumes are created owned by root, and the containers below
@@ -134,7 +134,7 @@ services:
   # The service is named after the app, because the generated routes send
   # requests to starterapp:8080. Pin the image by digest before the first
   # start: image: ghcr.io/OWNER/REPO:main@sha256:...
-  starterapp:
+  "starterapp":
     image: ghcr.io/OWNER/REPO:main
     restart: unless-stopped
     depends_on:

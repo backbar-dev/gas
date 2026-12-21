@@ -25,7 +25,10 @@ IMAGE="${1:-app:ci}"
 ECHO_IMAGE="traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44"
 CURL_IMAGE="curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"
 AUTHELIA_IMAGE="$(sed -n 's/^ *image: \(authelia\/authelia:.*\)$/\1/p' deploy/standalone/docker-compose.yml)"
-NAME="$(sed -n 's/^name: *//p' backbar.yaml)"
+# The app's name, from the generated declaration, so YAML quoting never
+# reaches the host name. It must be a lowercase DNS label.
+NAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' deploy/declaration.json)"
+[[ "$NAME" =~ ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || { echo "standalone-check: FAIL: deploy/declaration.json has no valid app name" >&2; exit 1; }
 DOMAIN=standalone.internal
 APP_HOST="$NAME.$DOMAIN"
 PROJECT="standalone-check-$$"
@@ -72,7 +75,7 @@ cat > "$s/check.override.yml" <<EOF
 services:
   caddy:
     ports: !reset []
-  $NAME:
+  "$NAME":
     image: $IMAGE
 EOF
 
@@ -249,7 +252,7 @@ cat >> "$s/check.override.yml" <<EOF
     pids_limit: 32
     networks:
       app:
-        aliases: [$NAME]
+        aliases: ["$NAME"]
     profiles: [echo]
 EOF
 compose stop "$NAME" >/dev/null 2>&1

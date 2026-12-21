@@ -206,7 +206,7 @@ export NAME="$name" TITLE="$title" MODULE="$module" \
 preview="$(mktemp -d)"
 trap 'rm -rf "$preview"' EXIT
 perl -0pe '
-  s{starterapp}{$ENV{NAME}}g;
+  s{^name: starterapp$}{name: "$ENV{NAME}"}m;
   my $title = $ENV{TITLE};
   $title =~ s/\x27/\x27\x27/g;
   s{Starter app}{$title}g;
