@@ -11,7 +11,7 @@
 # app on the server uses it, change the number in both places.
 # scaffold-proxy-subnet: 10.232.201.0/24
 services:
-  starterapp:
+  "starterapp":
     image: ghcr.io/OWNER/REPO:main
     restart: unless-stopped
     labels:

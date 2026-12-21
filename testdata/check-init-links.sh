@@ -90,14 +90,17 @@ grep -q '^name: starterapp$' "$bad/backbar.yaml" || fail "init.sh changed the co
 
 # Exercise a real operator pack. A successful setup alone could hide a
 # fallback to the palette if the offered name no longer exists in Label.
+# The legal app name on must stay text in the declaration and Compose.
 init_operator() {
-  (cd "$1" && scripts/init.sh --offline --yes --name rota --title "Rota" \
+  (cd "$1" && scripts/init.sh --offline --yes --name on --title "Rota" \
     --pack helm --contact "Check Person" --contact-email check@example.org \
     --organisation "Check Hospital") >"$work/operator.log" 2>&1 \
     || { tail -40 "$work/operator.log" >&2; fail "operator setup failed"; }
 }
 copy "$work/operator"
 init_operator "$work/operator"
+grep -Fxq '  "on":' "$work/operator/deploy/apps/on/docker-compose.yml" || fail "the server service lost its name"
+grep -Fxq 'name: "on"' "$work/operator/deploy/standalone/docker-compose.yml" || fail "the standalone project lost its name"
 grep -Fxq 'pack helm' "$work/operator/brand/pack/SOURCE" || fail "the operator pack was not installed"
 grep -Fxq '  name: helm' "$work/operator/brand/brand.yaml" || fail "the operator pack was not selected"
 
