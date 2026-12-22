@@ -84,9 +84,9 @@ type Site struct {
 	AuthURL          string
 	// Backbar accepts a POST at the app's own origin. Standalone
 	// providers keep their link with the app's return address.
-	SignOutURL  string
-	PostSignOut bool
-	AdminRole   string
+	SignOutURL         string
+	AutheliaSignOutURL string
+	AdminRole          string
 	// DataClass is backbar.yaml's data.class: none, personal or health.
 	DataClass string
 	// Pack is brand.yaml's pack, the organisation's shared brand, or empty
@@ -130,13 +130,12 @@ func New(d Deps) (*Server, error) {
 		d.Log = slog.Default()
 	}
 	d.Site.AdminRole = AdminRole
-	if d.Config.SignOutURL != "" {
-		d.Site.SignOutURL = d.Config.SignOutURL
-		d.Site.PostSignOut = true
-	} else if d.Site.AuthURL != "" && d.Config.PublicURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
-	} else if d.Site.AuthURL != "" {
-		d.Site.SignOutURL = d.Site.AuthURL + "/logout"
+	d.Site.SignOutURL = d.Config.SignOutURL
+	if d.Site.SignOutURL == "" {
+		d.Site.SignOutURL = d.Config.PublicURL + "/_backbar/sign-out"
+		if d.Config.StandaloneAuthelia && d.Site.AuthURL != "" {
+			d.Site.AutheliaSignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
+		}
 	}
 	s := &Server{cfg: d.Config, store: d.Store, log: d.Log, http: d.HTTP, mail: d.Mail, members: d.Members,
 		static: static, brand: brandSet, site: d.Site, zone: d.Config.Zone}

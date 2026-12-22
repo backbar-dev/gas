@@ -10,7 +10,7 @@ It also prints warnings, which never fail the check, for the habits that
 docs/DESIGN.md asks pages to avoid. Add each new page to PAGES.
 
     make run            # in one terminal
-    python3 e2e/browser_check.py http://localhost:8080
+    python3 e2e/browser_check.py http://127.0.0.1:8080
 
 Needs: pip install playwright && playwright install chromium
 """
@@ -21,7 +21,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080").rstrip("/")
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080").rstrip("/")
 PAGES = [
     ("/", None),
     ("/privacy", None),
@@ -310,12 +310,17 @@ def check_notes_form(browser):
         problems.append(f"an emoji counted as {page.inner_text('.hint')!r}")
     if page.is_visible(".tabbar"):
         page.click('.tabbar [popovertarget="account"]')
-        if not page.locator("#account").get_by_text("Sign out", exact=True).is_visible():
-            problems.append("the phone account sheet does not open")
+        menu = page.locator("#account")
     else:
         page.click(".menu-button")
-        if not page.is_visible(".menu a"):
-            problems.append("the phone menu does not open")
+        menu = page.locator(".menu")
+    # The dev profile has no gateway. Capture the real form submission.
+    action = BASE + "/_backbar/sign-out"
+    page.route(action, lambda route: route.fulfill(status=204), times=1)
+    with page.expect_request(action, timeout=5000) as sent:
+        menu.get_by_role("button", name="Sign out", exact=True).click()
+    if sent.value.method != "POST":
+        problems.append("Sign out did not submit the form")
     problems += [f"/notes form: console error: {e}" for e in errors]
     ctx.close()
     return problems

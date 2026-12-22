@@ -9,6 +9,14 @@ func TestSignOutURL(t *testing.T) {
 	const origin = "https://starter.example.org"
 	const action = origin + "/_backbar/sign-out"
 	t.Setenv("PUBLIC_URL", origin+"/")
+	t.Setenv("STANDALONE_PROVIDER", "")
+	if c, err := Load(); err != nil || c.StandaloneAuthelia {
+		t.Fatal("the default profile must use the app's sign-out form")
+	}
+	t.Setenv("STANDALONE_PROVIDER", "authelia")
+	if c, err := Load(); err != nil || !c.StandaloneAuthelia {
+		t.Fatal("the standalone profile must retain the Authelia link")
+	}
 	for _, value := range []string{"", action} {
 		t.Setenv("SIGN_OUT_URL", value)
 		if cfg, err := Load(); err != nil || cfg.SignOutURL != value {

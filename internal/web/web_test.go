@@ -207,29 +207,32 @@ func TestOversizedBodyRefused(t *testing.T) {
 
 func TestBackbarSignOut(t *testing.T) {
 	const action = origin + "/_backbar/sign-out"
-	cfg := config.Config{PublicURL: origin, SignOutURL: action}
-	for _, native := range []bool{false, true} {
-		site := nativeSite
-		site.Native = native
-		h := configuredServer(t, site, cfg).Handler()
-		body := get(h, "/notes", "ann@example.org", "user").Body.String()
-		want := 1
-		if native {
-			want++ // Account sheet as well as the main menu.
-		}
-		if strings.Count(body, `<form method="post" action="`+action+`">`) != want ||
-			strings.Count(body, ">Sign out</button>") != want || strings.Contains(body, "/logout") {
-			t.Errorf("native=%t: want %d same-origin sign-out forms and no legacy link", native, want)
-		}
-		if strings.Contains(get(h, "/", "", "").Body.String(), action) {
-			t.Errorf("native=%t: a visitor was offered sign-out", native)
+	submit := regexp.MustCompile(`<form method="post" action="` + regexp.QuoteMeta(action) + `">\s*<button type="submit"`)
+	for _, supplied := range []string{"", action} {
+		cfg := config.Config{PublicURL: origin, SignOutURL: supplied}
+		for _, native := range []bool{false, true} {
+			site := nativeSite
+			site.Native = native
+			h := configuredServer(t, site, cfg).Handler()
+			body := get(h, "/notes", "ann@example.org", "user").Body.String()
+			want := 1
+			if native {
+				want++ // Account sheet as well as the main menu.
+			}
+			if len(submit.FindAllString(body, -1)) != want || strings.Count(body, ">Sign out</button>") != want ||
+				strings.Contains(body, "/logout") {
+				t.Errorf("native=%t: want %d same-origin sign-out forms and no legacy link", native, want)
+			}
+			if strings.Contains(get(h, "/", "", "").Body.String(), action) {
+				t.Errorf("native=%t: a visitor was offered sign-out", native)
+			}
 		}
 	}
 }
 
 // Standalone providers keep the return link.
 func TestSignOutReturnsHere(t *testing.T) {
-	h := newServer(t, Site{})
+	h := configuredServer(t, Site{}, config.Config{PublicURL: origin, StandaloneAuthelia: true}).Handler()
 	want := `href="https://auth.example.org/logout?rd=` + url.QueryEscape(origin+"/") + `"`
 	if body := get(h, "/notes", "a@example.org", "user").Body.String(); !strings.Contains(body, want) {
 		t.Errorf("the sign-out link does not carry the app's address; want %s", want)

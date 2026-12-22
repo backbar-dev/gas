@@ -24,7 +24,9 @@ type Config struct {
 	PublicURL string
 	// SignOutURL is the same-origin form action supplied by Backbar.
 	SignOutURL string
-	// AuthURL is the fallback gateway for standalone providers.
+	// Only the standalone Compose profile chooses Authelia's sign-out link.
+	StandaloneAuthelia bool
+	// AuthURL is the standalone gateway's address.
 	AuthURL string
 	// SQLitePath is the live database; SnapshotPath is the copy the
 	// backup reads.
@@ -56,18 +58,19 @@ const placeholder = "CHANGE_ME"
 // Load reads the environment.
 func Load() (Config, error) {
 	c := Config{
-		ListenAddr:   env("LISTEN_ADDR", ":8080"),
-		PublicURL:    strings.TrimRight(env("PUBLIC_URL", ""), "/"),
-		AuthURL:      strings.TrimRight(env("AUTH_URL", ""), "/"),
-		SignOutURL:   env("SIGN_OUT_URL", ""),
-		SQLitePath:   env("SQLITE_PATH", "/data/app.db"),
-		SnapshotPath: env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
-		EmailBackend: env("EMAIL_BACKEND", "off"),
-		SMTPHost:     env("SMTP_HOST", ""),
-		SMTPUser:     env("SMTP_USERNAME", ""),
-		SMTPPass:     env("SMTP_PASSWORD", ""),
-		MembersURL:   env("GATEWAY_MEMBERS_URL", ""),
-		MembersToken: env("GATEWAY_MEMBERS_TOKEN", ""),
+		ListenAddr:         env("LISTEN_ADDR", ":8080"),
+		PublicURL:          strings.TrimRight(env("PUBLIC_URL", ""), "/"),
+		AuthURL:            strings.TrimRight(env("AUTH_URL", ""), "/"),
+		SignOutURL:         env("SIGN_OUT_URL", ""),
+		StandaloneAuthelia: env("STANDALONE_PROVIDER", "") == "authelia",
+		SQLitePath:         env("SQLITE_PATH", "/data/app.db"),
+		SnapshotPath:       env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
+		EmailBackend:       env("EMAIL_BACKEND", "off"),
+		SMTPHost:           env("SMTP_HOST", ""),
+		SMTPUser:           env("SMTP_USERNAME", ""),
+		SMTPPass:           env("SMTP_PASSWORD", ""),
+		MembersURL:         env("GATEWAY_MEMBERS_URL", ""),
+		MembersToken:       env("GATEWAY_MEMBERS_TOKEN", ""),
 	}
 	var errs []error
 	c.ZoneUnset = env("TIME_ZONE", "") == ""
