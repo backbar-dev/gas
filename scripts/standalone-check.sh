@@ -52,7 +52,7 @@ cleanup() {
     exit $status
   fi
   docker rm -f "$PROJECT-probe" >/dev/null 2>&1 || true
-  COMPOSE_PROFILES=echo compose down -v --remove-orphans >/dev/null 2>&1 || true
+  COMPOSE_PROFILES="echo" compose down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf "$work"
   exit $status
 }
@@ -179,6 +179,9 @@ expect "302 401" "$(req - /admin -H 'Remote-User: alex' -H 'Remote-Email: alex@e
 # 2. A person who holds the role.
 login alex
 expect 200 "$(req alex /admin)" "alex, who holds admin, opens the admin page"
+logout="https://auth.$DOMAIN/logout?rd=https%3A%2F%2F${APP_HOST}%2F"
+body | grep -Fq "href=\"$logout\">Sign out</a>" || fail "the menu lacks the Authelia sign-out link"
+pass "the Authelia sign-out link carries the app's return address"
 login blake
 expect 200 "$(req blake /notes)" "blake, who holds user, opens the notes page"
 note="standalone check $$"

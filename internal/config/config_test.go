@@ -9,6 +9,8 @@ func TestSignOutURL(t *testing.T) {
 	const origin = "https://starter.example.org"
 	const action = origin + "/_backbar/sign-out"
 	t.Setenv("PUBLIC_URL", origin+"/")
+	t.Setenv("SIGN_OUT_URL", "")
+	t.Setenv("GATEWAY_ASSERTION", "")
 	t.Setenv("STANDALONE_PROVIDER", "")
 	if c, err := Load(); err != nil || c.StandaloneAuthelia {
 		t.Fatal("the default profile must use the app's sign-out form")
@@ -17,6 +19,8 @@ func TestSignOutURL(t *testing.T) {
 	if c, err := Load(); err != nil || !c.StandaloneAuthelia {
 		t.Fatal("the standalone profile must retain the Authelia link")
 	}
+	t.Setenv("STANDALONE_PROVIDER", "")
+	t.Setenv("GATEWAY_ASSERTION", "warn")
 	for _, value := range []string{"", action} {
 		t.Setenv("SIGN_OUT_URL", value)
 		if cfg, err := Load(); err != nil || cfg.SignOutURL != value {
@@ -27,6 +31,27 @@ func TestSignOutURL(t *testing.T) {
 		t.Setenv("SIGN_OUT_URL", value)
 		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "SIGN_OUT_URL") {
 			t.Errorf("SIGN_OUT_URL = %q, want a configuration error, got %v", value, err)
+		}
+	}
+}
+
+func TestStandaloneSettings(t *testing.T) {
+	const origin = "https://starter.example.org"
+	t.Setenv("PUBLIC_URL", origin)
+	for _, tc := range []struct{ provider, action, assertion, want string }{
+		{"authelia", "", "off", ""},
+		{"", origin + "/_backbar/sign-out", "enforce", ""},
+		{"other", "", "", "STANDALONE_PROVIDER"},
+		{"authelia", origin + "/_backbar/sign-out", "", "SIGN_OUT_URL"},
+		{"authelia", "", "warn", "GATEWAY_ASSERTION"},
+		{"authelia", "", "enforce", "GATEWAY_ASSERTION"},
+	} {
+		t.Setenv("STANDALONE_PROVIDER", tc.provider)
+		t.Setenv("SIGN_OUT_URL", tc.action)
+		t.Setenv("GATEWAY_ASSERTION", tc.assertion)
+		_, err := Load()
+		if (tc.want == "" && err != nil) || (tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want))) {
+			t.Errorf("settings %+v: %v", tc, err)
 		}
 	}
 }

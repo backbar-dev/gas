@@ -57,12 +57,13 @@ const placeholder = "CHANGE_ME"
 
 // Load reads the environment.
 func Load() (Config, error) {
+	provider := env("STANDALONE_PROVIDER", "")
 	c := Config{
 		ListenAddr:         env("LISTEN_ADDR", ":8080"),
 		PublicURL:          strings.TrimRight(env("PUBLIC_URL", ""), "/"),
 		AuthURL:            strings.TrimRight(env("AUTH_URL", ""), "/"),
 		SignOutURL:         env("SIGN_OUT_URL", ""),
-		StandaloneAuthelia: env("STANDALONE_PROVIDER", "") == "authelia",
+		StandaloneAuthelia: provider == "authelia",
 		SQLitePath:         env("SQLITE_PATH", "/data/app.db"),
 		SnapshotPath:       env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
 		EmailBackend:       env("EMAIL_BACKEND", "off"),
@@ -100,6 +101,18 @@ func Load() (Config, error) {
 	}
 	if c.SignOutURL != "" && c.SignOutURL != c.PublicURL+"/_backbar/sign-out" {
 		errs = append(errs, errors.New("SIGN_OUT_URL must be PUBLIC_URL followed by /_backbar/sign-out"))
+	}
+	switch {
+	case provider != "" && !c.StandaloneAuthelia:
+		errs = append(errs, errors.New("STANDALONE_PROVIDER must be empty or authelia"))
+	case c.StandaloneAuthelia:
+		if c.SignOutURL != "" {
+			errs = append(errs, errors.New("STANDALONE_PROVIDER cannot be combined with SIGN_OUT_URL"))
+		}
+		switch strings.ToLower(env("GATEWAY_ASSERTION", "")) {
+		case "warn", "enforce":
+			errs = append(errs, errors.New("STANDALONE_PROVIDER cannot be combined with GATEWAY_ASSERTION set to warn or enforce"))
+		}
 	}
 	switch c.EmailBackend {
 	case "log":
