@@ -269,7 +269,7 @@ def check_notes_form(browser):
     if counter != "1995 characters left":
         problems.append(f"Alpine counter reads {counter!r}")
     # Start the next draft while the first save is still in flight.
-    submit = page.locator("form button[type=submit]")
+    submit = page.locator('form[action="/notes"] button[type=submit]')
 
     def start_next_note(route):
         if submit.is_enabled():
@@ -295,7 +295,7 @@ def check_notes_form(browser):
     # browser's required check, and the server refuses them.
     before = len(errors)
     page.fill("#note-body", "   ")
-    page.click("form button[type=submit]")
+    submit.click()
     page.wait_for_selector("#note-list .error")
     # The refusal is a 422 by design; the browser and htmx both log it.
     # Any other console error during this step still fails the check.
@@ -310,7 +310,7 @@ def check_notes_form(browser):
         problems.append(f"an emoji counted as {page.inner_text('.hint')!r}")
     if page.is_visible(".tabbar"):
         page.click('.tabbar [popovertarget="account"]')
-        if not page.is_visible("#account a"):
+        if not page.locator("#account").get_by_text("Sign out", exact=True).is_visible():
             problems.append("the phone account sheet does not open")
     else:
         page.click(".menu-button")

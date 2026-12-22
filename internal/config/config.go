@@ -22,7 +22,9 @@ type Config struct {
 	// PublicURL is the app's address as browsers see it. Writes from any
 	// other origin are refused, and links in email are built from it.
 	PublicURL string
-	// AuthURL is the gateway's address, for the sign-out link.
+	// SignOutURL is the same-origin form action supplied by Backbar.
+	SignOutURL string
+	// AuthURL is the fallback gateway for standalone providers.
 	AuthURL string
 	// SQLitePath is the live database; SnapshotPath is the copy the
 	// backup reads.
@@ -57,6 +59,7 @@ func Load() (Config, error) {
 		ListenAddr:   env("LISTEN_ADDR", ":8080"),
 		PublicURL:    strings.TrimRight(env("PUBLIC_URL", ""), "/"),
 		AuthURL:      strings.TrimRight(env("AUTH_URL", ""), "/"),
+		SignOutURL:   env("SIGN_OUT_URL", ""),
 		SQLitePath:   env("SQLITE_PATH", "/data/app.db"),
 		SnapshotPath: env("SNAPSHOT_PATH", "/data/snapshot/app.db"),
 		EmailBackend: env("EMAIL_BACKEND", "off"),
@@ -91,6 +94,9 @@ func Load() (Config, error) {
 		if i := strings.Index(host, "."); i > 0 {
 			c.AuthURL = u.Scheme + "://auth." + host[i+1:]
 		}
+	}
+	if c.SignOutURL != "" && c.SignOutURL != c.PublicURL+"/_backbar/sign-out" {
+		errs = append(errs, errors.New("SIGN_OUT_URL must be PUBLIC_URL followed by /_backbar/sign-out"))
 	}
 	switch c.EmailBackend {
 	case "log":

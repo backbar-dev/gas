@@ -5,6 +5,24 @@ import (
 	"testing"
 )
 
+func TestSignOutURL(t *testing.T) {
+	const origin = "https://starter.example.org"
+	const action = origin + "/_backbar/sign-out"
+	t.Setenv("PUBLIC_URL", origin+"/")
+	for _, value := range []string{"", action} {
+		t.Setenv("SIGN_OUT_URL", value)
+		if cfg, err := Load(); err != nil || cfg.SignOutURL != value {
+			t.Errorf("SIGN_OUT_URL = %q, got %q, %v", value, cfg.SignOutURL, err)
+		}
+	}
+	for _, value := range []string{origin + "/logout", "https://auth.example.org/_backbar/sign-out"} {
+		t.Setenv("SIGN_OUT_URL", value)
+		if _, err := Load(); err == nil || !strings.Contains(err.Error(), "SIGN_OUT_URL") {
+			t.Errorf("SIGN_OUT_URL = %q, want a configuration error, got %v", value, err)
+		}
+	}
+}
+
 func TestLoad(t *testing.T) {
 	t.Setenv("PUBLIC_URL", "https://starter.example.org/")
 	t.Setenv("TIME_ZONE", "")

@@ -33,7 +33,7 @@
       <li><a href="/notes"{{if eq .Path "/notes"}} aria-current="page"{{end}}>Shared notes</a></li>
       {{if .Identity.HasRole .Site.AdminRole}}<li><a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>Administration</a></li>{{end}}
       <li class="menu-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span></li>
-      <li><a href="{{.Site.SignOutURL}}">Sign out</a></li>
+      <li>{{if .Site.PostSignOut}}{{template "sign-out" .Site}}{{else}}<a href="{{.Site.SignOutURL}}">Sign out</a>{{end}}</li>
     </ul>
   </nav>
   {{end}}
@@ -50,7 +50,7 @@
   <h2 id="account-title" class="sheet-title">Account</h2>
   <p class="sheet-who"><span class="menu-who-label">You are signed in as:</span> <span class="menu-who-name">{{.Identity.Display}}</span></p>
   <div class="actions">
-    <a class="button" href="{{.Site.SignOutURL}}"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>Sign out</a>
+    {{if .Site.PostSignOut}}{{template "sign-out" .Site}}{{else}}<a class="button" href="{{.Site.SignOutURL}}"><svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>Sign out</a>{{end}}
     <button type="button" class="button button--quiet" popovertarget="account" popovertargetaction="hide">Close</button>
   </div>
 </div>{{end}}
@@ -63,3 +63,7 @@
 </footer>
 </body>
 </html>{{end}}
+
+{{define "sign-out"}}<form method="post" action="{{.SignOutURL}}">
+  <button type="submit" class="button">{{if .Native}}<svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>{{end}}Sign out</button>
+</form>{{end}}

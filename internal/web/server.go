@@ -82,11 +82,11 @@ type Site struct {
 	ContactEmail     string
 	HealthUnattested bool
 	AuthURL          string
-	// SignOutURL is the gateway's sign-out page, carrying this app's home
-	// page as rd, so that signing in again returns here rather than to the
-	// gateway's welcome page. New sets it from AuthURL and PUBLIC_URL.
-	SignOutURL string
-	AdminRole  string
+	// Backbar accepts a POST at the app's own origin. Standalone
+	// providers keep their link with the app's return address.
+	SignOutURL  string
+	PostSignOut bool
+	AdminRole   string
 	// DataClass is backbar.yaml's data.class: none, personal or health.
 	DataClass string
 	// Pack is brand.yaml's pack, the organisation's shared brand, or empty
@@ -130,7 +130,10 @@ func New(d Deps) (*Server, error) {
 		d.Log = slog.Default()
 	}
 	d.Site.AdminRole = AdminRole
-	if d.Site.AuthURL != "" && d.Config.PublicURL != "" {
+	if d.Config.SignOutURL != "" {
+		d.Site.SignOutURL = d.Config.SignOutURL
+		d.Site.PostSignOut = true
+	} else if d.Site.AuthURL != "" && d.Config.PublicURL != "" {
 		d.Site.SignOutURL = d.Site.AuthURL + "/logout?rd=" + url.QueryEscape(d.Config.PublicURL+"/")
 	} else if d.Site.AuthURL != "" {
 		d.Site.SignOutURL = d.Site.AuthURL + "/logout"
