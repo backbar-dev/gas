@@ -343,7 +343,7 @@ echo
 if [[ $offline -eq 1 ]]; then
   echo "This copy is set up for a local trial. Read AGENTS.md before adding features."
   echo "Run it locally with: make run"
-  echo "For the real app, start again from a fresh copy and run scripts/init.sh without --offline."
+  echo "Commit the setup locally before adding features. See Deploying in README.md to move your work into your own repository."
   exit 0
 fi
 echo "The app is set up. Commit the result, then read AGENTS.md before adding features."

@@ -65,9 +65,18 @@ to the update bot.
 
 ## Deploying
 
-CI publishes the image on every push to `main`. The platform owner puts it
-on the server; `docs/DEPLOYING.md` sets out what you send them and what they
-do with it.
+If you started with `--offline`, keep the trial on your computer. Set up
+a fresh copy of [Gas](https://github.com/backbar-dev/gas) without `--offline`
+using your repository and approver. Review the changes since the trial’s
+setup commit and bring across the features, tests and design decisions you
+want to keep. Use the new module path in imports and review any changes to
+`backbar.yaml` with the app owner. Keep the new copy’s repository settings,
+approver and deployment files. Leave trial data behind. Run `make generate`
+and `make ci`, then repeat the task you tried locally.
+
+When checks pass on `main`, CI publishes the image. Follow
+`docs/DEPLOYING.md` to give the platform owner the
+reviewed declaration and the image digest.
 
 ## Portability
 

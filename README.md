@@ -51,14 +51,10 @@ the browser check.
    scripts/init.sh --offline
    ```
 
-   The copy's remote points at the template, so `init.sh` removes it once
-   the copy is set up, and nothing can be pushed back to the template. A
-   copy set up with `--offline` names `example-owner` throughout, so it suits
-   a trial. It leaves a TODO for the approver in `.github/CODEOWNERS`.
-   When you know the app's GitHub owner, repository and approver,
-   take another fresh copy and run `scripts/init.sh` without `--offline`,
-   which names them throughout, then add the repository with
-   `git remote add origin <its address>`.
+   In this clone, `init.sh` removes the template remote, uses `example-owner`
+   and leaves a TODO for the approver in `.github/CODEOWNERS`. Commit the setup
+   locally before adding features. That gives you a starting point for
+   [moving your work into your own repository](docs/README.app.md#deploying).
 3. Run the app with `make run` and open `http://127.0.0.1:8080/`. To change
    the home page description, edit `internal/web/templates/home.html`.
    The app embeds its templates, so press `Ctrl+C` in the terminal, run
