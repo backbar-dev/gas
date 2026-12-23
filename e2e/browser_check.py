@@ -276,28 +276,32 @@ def check_notes_form(browser):
         return page.locator('form[action="/notes"] :is(textarea, button)').evaluate_all(
             "els => els.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight])")
 
-    before = len(errors)
     original = positions()
     notes = page.locator("#note-list").inner_html()
-    page.route(BASE + "/notes", lambda route: route.fulfill(
-        status=503, headers={"Retry-After": "1"}, body=""
-    ), times=1)
-    submit.click()
-    status.get_by_text("Please try again in a few seconds.", exact=True).wait_for(state="visible")
-    # Chromium and htmx each report this one deliberately rejected POST.
-    # Other console errors, even another 503, must still fail the check.
-    for expected in (
-        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-        "Response Status Error Code 503 from /notes, [object HTMLElement]",
+    for delay, message in (
+        ("1", "Please try again in a few seconds."),
+        ("45", "Please try again in 45 seconds."),
     ):
-        if expected in errors[before:]:
-            del errors[errors.index(expected, before)]
-    if page.locator("#note-list").inner_html() != notes:
-        problems.append("the busy response changed the list of saved notes")
-    if status.inner_text() != "Please try again in a few seconds.":
-        problems.append("the busy response did not explain when to retry")
-    if page.input_value("#note-body") != "Hello" or positions() != original:
-        problems.append("the busy response changed the draft or moved the controls")
+        before = len(errors)
+        page.route(BASE + "/notes", lambda route: route.fulfill(
+            status=503, headers={"Retry-After": delay}, body=""
+        ), times=1)
+        submit.click()
+        status.get_by_text(message, exact=True).wait_for(state="visible")
+        # Chromium and htmx each report this one deliberately rejected POST.
+        # Other console errors, even another 503, must still fail the check.
+        for expected in (
+            "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+            "Response Status Error Code 503 from /notes, [object HTMLElement]",
+        ):
+            if expected in errors[before:]:
+                del errors[errors.index(expected, before)]
+        if page.locator("#note-list").inner_html() != notes:
+            problems.append("the busy response changed the list of saved notes")
+        if status.inner_text() != message:
+            problems.append("the busy response did not explain when to retry")
+        if page.input_value("#note-body") != "Hello" or positions() != original:
+            problems.append("the busy response changed the draft or moved the controls")
 
     # Start the next draft while the retry is still in flight.
     def start_next_note(route):

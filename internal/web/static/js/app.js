@@ -48,10 +48,18 @@ document.addEventListener("alpine:init", () => {
         form.addEventListener("htmx:afterRequest", event => {
           if (!ownPost(event)) return;
           const { xhr } = event.detail;
-          if (xhr.status !== 503 || !/^0*[1-5]$/.test(xhr.getResponseHeader("Retry-After"))) return;
+          if (xhr.status !== 503) return;
+          const delay = xhr.getResponseHeader("Retry-After");
+          // Only describe a numeric wait of up to one hour. The person
+          // decides when to resubmit the current draft.
+          if (!/^[0-9]+$/.test(delay)) return;
+          const seconds = Number(delay);
+          if (seconds > 3600) return;
           const message = document.createElement("p");
           message.className = "error";
-          message.textContent = "Please try again in a few seconds.";
+          message.textContent = seconds <= 5
+            ? "Please try again in a few seconds."
+            : `Please try again in ${seconds} seconds.`;
           status.replaceChildren(message);
         });
       }
