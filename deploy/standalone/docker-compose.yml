@@ -154,6 +154,7 @@ services:
       - path: ./app.env
         required: true
     environment:
+      STANDALONE_PROVIDER: authelia
       # Caddy's fixed address on the app network.
       BACKBAR_PROXY_ADDRESS: 10.232.201.2
     volumes:

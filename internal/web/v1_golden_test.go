@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/backbar-dev/gas/internal/config"
 )
 
 // assetV is the cache key on every asset and brand URL. The kit hashes all
@@ -40,7 +42,8 @@ var v1Sites = map[string]Site{
 // existed. testdata/v1/ was written by the templates at 1b7a529.
 func TestV1PagesUnchanged(t *testing.T) {
 	for sname, site := range v1Sites {
-		h := newServer(t, site)
+		// These snapshots predate Backbar's POST form and use the standalone gateway.
+		h := configuredServer(t, site, config.Config{PublicURL: origin, StandaloneAuthelia: true}).Handler()
 		for _, p := range v1Pages {
 			got := get(h, p.path, p.email, p.roles).Body.String()
 			file := "testdata/v1/" + sname + "-" + p.name + ".html"

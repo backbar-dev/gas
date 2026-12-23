@@ -30,6 +30,11 @@ func newServer(t *testing.T, site Site) http.Handler {
 
 func testServer(t *testing.T, site Site) *Server {
 	t.Helper()
+	return configuredServer(t, site, config.Config{PublicURL: origin})
+}
+
+func configuredServer(t *testing.T, site Site, cfg config.Config) *Server {
+	t.Helper()
 	st, err := store.Open(context.Background(), filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -38,7 +43,7 @@ func testServer(t *testing.T, site Site) *Server {
 	if site.Title == "" {
 		site = Site{Title: "Starter app", Organisation: "Org", ContactEmail: "help@example.org", AuthURL: "https://auth.example.org", DataClass: "none"}
 	}
-	srv, err := New(Deps{Config: config.Config{PublicURL: origin}, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Site: site})
+	srv, err := New(Deps{Config: cfg, Store: st, Log: slog.New(slog.NewTextHandler(os.Stderr, nil)), Site: site})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,9 +205,34 @@ func TestOversizedBodyRefused(t *testing.T) {
 	}
 }
 
-// Signing out and back in returns to the app, not the gateway's welcome page.
+func TestBackbarSignOut(t *testing.T) {
+	const action = origin + "/_backbar/sign-out"
+	submit := regexp.MustCompile(`<form method="post" action="` + regexp.QuoteMeta(action) + `">\s*<button type="submit"`)
+	for _, supplied := range []string{"", action} {
+		cfg := config.Config{PublicURL: origin, SignOutURL: supplied}
+		for _, native := range []bool{false, true} {
+			site := nativeSite
+			site.Native = native
+			h := configuredServer(t, site, cfg).Handler()
+			body := get(h, "/notes", "ann@example.org", "user").Body.String()
+			want := 1
+			if native {
+				want++ // Account sheet as well as the main menu.
+			}
+			if len(submit.FindAllString(body, -1)) != want || strings.Count(body, ">Sign out</button>") != want ||
+				strings.Contains(body, "/logout") {
+				t.Errorf("native=%t: want %d same-origin sign-out forms and no legacy link", native, want)
+			}
+			if strings.Contains(get(h, "/", "", "").Body.String(), action) {
+				t.Errorf("native=%t: a visitor was offered sign-out", native)
+			}
+		}
+	}
+}
+
+// Standalone providers keep the return link.
 func TestSignOutReturnsHere(t *testing.T) {
-	h := newServer(t, Site{})
+	h := configuredServer(t, Site{}, config.Config{PublicURL: origin, StandaloneAuthelia: true}).Handler()
 	want := `href="https://auth.example.org/logout?rd=` + url.QueryEscape(origin+"/") + `"`
 	if body := get(h, "/notes", "a@example.org", "user").Body.String(); !strings.Contains(body, want) {
 		t.Errorf("the sign-out link does not carry the app's address; want %s", want)

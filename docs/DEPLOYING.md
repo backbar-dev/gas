@@ -35,6 +35,10 @@ Use the Machine checkout pinned at `scaffold/` in the server repo.
 `scaffold/docs/04-server-repo.md` describes how to add a copy, and
 `scaffold/docs/16-working-on-a-server.md` covers settings and one-off commands.
 
+Gateway deployments require contract 6. By default,
+**Sign out** sends a POST to `/_backbar/sign-out` on the app's own address.
+The [standalone profile](STANDALONE.md) keeps Authelia's sign-out link.
+
 1. **Prepare the copy.** Follow **An app declared in backbar.yaml** in
    `scaffold/docs/04-server-repo.md`. If the section is missing or the
    pinned release does not support the app, wait for the server to adopt
