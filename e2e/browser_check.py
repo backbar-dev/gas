@@ -316,7 +316,11 @@ def check_notes_form(browser):
         menu = page.locator(".menu")
     # The dev profile has no gateway. Capture the real form submission.
     action = BASE + "/_backbar/sign-out"
-    page.route(action, lambda route: route.fulfill(status=204), times=1)
+    # A 204 can leave Playwright waiting for navigation after the POST.
+    # Return a document so the click can finish.
+    page.route(action, lambda route: route.fulfill(
+        content_type="text/html", body="<!doctype html><title>Done</title>"
+    ), times=1)
     with page.expect_request(action, timeout=5000) as sent:
         menu.get_by_role("button", name="Sign out", exact=True).click()
     if sent.value.method != "POST":
