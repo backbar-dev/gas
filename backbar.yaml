@@ -11,6 +11,8 @@ settings:
     default: "UTC"
     secret: false
     required: false
+deploy:
+  migration: compatible
 storage:
   - path: /data
     kind: data
