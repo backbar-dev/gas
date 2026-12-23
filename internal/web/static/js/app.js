@@ -32,6 +32,29 @@ document.addEventListener("alpine:init", () => {
       if (this.$el.matches("form[hx-post]:not([hx-disabled-elt])")) {
         this.$el.setAttribute("hx-disabled-elt", "find button[type=submit]");
       }
+      // A 503 leaves the list untouched. Keep a live region below the button
+      // so its message is announced without moving the editor or Save.
+      const form = this.$el;
+      const post = form.getAttribute("hx-post");
+      if (form.matches("form") && post && post === form.getAttribute("action")) {
+        const status = document.createElement("div");
+        status.setAttribute("role", "status");
+        form.append(status);
+        const ownPost = ({ detail }) =>
+          detail.elt === form && detail.pathInfo?.requestPath === post;
+        form.addEventListener("htmx:beforeRequest", event => {
+          if (ownPost(event)) status.replaceChildren();
+        });
+        form.addEventListener("htmx:afterRequest", event => {
+          if (!ownPost(event)) return;
+          const { xhr } = event.detail;
+          if (xhr.status !== 503 || !/^0*[1-5]$/.test(xhr.getResponseHeader("Retry-After"))) return;
+          const message = document.createElement("p");
+          message.className = "error";
+          message.textContent = "Please try again in a few seconds.";
+          status.replaceChildren(message);
+        });
+      }
     },
     // Characters as the server counts them (Unicode code points), so an emoji
     // counts once, not twice. The server decides; this only informs.

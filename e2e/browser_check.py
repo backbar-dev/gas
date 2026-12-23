@@ -268,9 +268,38 @@ def check_notes_form(browser):
     counter = page.inner_text(".hint")
     if counter != "1995 characters left":
         problems.append(f"Alpine counter reads {counter!r}")
-    # Start the next draft while the first save is still in flight.
     submit = page.locator('form[action="/notes"] button[type=submit]')
+    status = page.locator('form[action="/notes"] [role=status]')
 
+    # A busy response must leave the draft and controls in place for a retry.
+    def positions():
+        return page.locator('form[action="/notes"] :is(textarea, button)').evaluate_all(
+            "els => els.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight])")
+
+    before = len(errors)
+    original = positions()
+    notes = page.locator("#note-list").inner_html()
+    page.route(BASE + "/notes", lambda route: route.fulfill(
+        status=503, headers={"Retry-After": "1"}, body=""
+    ), times=1)
+    submit.click()
+    status.get_by_text("Please try again in a few seconds.", exact=True).wait_for(state="visible")
+    # Chromium and htmx each report this one deliberately rejected POST.
+    # Other console errors, even another 503, must still fail the check.
+    for expected in (
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Response Status Error Code 503 from /notes, [object HTMLElement]",
+    ):
+        if expected in errors[before:]:
+            del errors[errors.index(expected, before)]
+    if page.locator("#note-list").inner_html() != notes:
+        problems.append("the busy response changed the list of saved notes")
+    if status.inner_text() != "Please try again in a few seconds.":
+        problems.append("the busy response did not explain when to retry")
+    if page.input_value("#note-body") != "Hello" or positions() != original:
+        problems.append("the busy response changed the draft or moved the controls")
+
+    # Start the next draft while the retry is still in flight.
     def start_next_note(route):
         if submit.is_enabled():
             problems.append("a second click can queue an unintended save")
@@ -281,6 +310,8 @@ def check_notes_form(browser):
     submit.click()
     page.wait_for_selector("#note-list li:has-text('Hello')")
     page.wait_for_selector("form.htmx-request", state="detached")
+    if status.inner_text():
+        problems.append("the busy message remained after a successful save")
     if page.input_value("#note-body") != "Next note":
         problems.append("saving the previous note cleared the new draft")
     else:
