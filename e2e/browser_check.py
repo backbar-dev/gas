@@ -274,13 +274,17 @@ def check_notes_form(browser):
     # A busy response must leave the draft and controls in place for a retry.
     def positions():
         return page.locator('form[action="/notes"] :is(textarea, button)').evaluate_all(
-            "els => els.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight])")
+            """els => els.map(el => {
+                const {x, y, width, height} = el.getBoundingClientRect();
+                return [x, y, width, height];
+            })""")
 
+    page.evaluate("document.fonts.ready")
     original = positions()
     notes = page.locator("#note-list").inner_html()
     for delay, message in (
         ("1", "Please try again in a few seconds."),
-        ("45", "Please try again in 45 seconds."),
+        ("60", "Please try again in 60 seconds."),
     ):
         before = len(errors)
         page.route(BASE + "/notes", lambda route: route.fulfill(
@@ -300,8 +304,11 @@ def check_notes_form(browser):
             problems.append("the busy response changed the list of saved notes")
         if status.inner_text() != message:
             problems.append("the busy response did not explain when to retry")
-        if page.input_value("#note-body") != "Hello" or positions() != original:
-            problems.append("the busy response changed the draft or moved the controls")
+        if page.input_value("#note-body") != "Hello":
+            problems.append("the busy response changed the draft")
+        current = positions()
+        if current != original:
+            problems.append(f"Retry-After {delay} moved the controls from {original} to {current}")
 
     # Start the next draft while the retry is still in flight.
     def start_next_note(route):

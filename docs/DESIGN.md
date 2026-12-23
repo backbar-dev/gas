@@ -278,9 +278,9 @@ figure beside the bar.
 
 ## Motion
 
-The primary button lifts on hover and presses into its shadow when clicked,
-and the sticker tilts on hover. Loading placeholders pulse. People who ask
-their device for reduced motion get none of this.
+Keep the primary button still when a person presses it or tries again.
+Use the shadow or fill to show the press. The sticker tilts on hover and
+loading placeholders pulse unless the device asks for reduced motion.
 
 ## Moving around a page
 

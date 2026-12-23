@@ -310,8 +310,7 @@ fieldset { margin: 0 0 var(--space-5); padding: 0; border: 0; min-width: 0; }
 .switch input:checked + .switch-track::after { transform: translateX(22px); background: var(--brand-on-primary); }
 .switch input:focus-visible + .switch-track { outline: 3px solid var(--brand-ink); outline-offset: 2px; box-shadow: 0 0 0 7px var(--brand-highlight); }
 
-/* Buttons. Use one primary button per screen: it alone carries the shadow,
-   and it presses into the shadow when clicked. Delete is always red. */
+/* Show a press in the shadow. Keep the button in place for a quick retry. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -326,7 +325,7 @@ fieldset { margin: 0 0 var(--space-5); padding: 0; border: 0; min-width: 0; }
   font: 700 1rem/1 var(--brand-font-body);
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: box-shadow 0.12s ease;
 }
 .button svg { width: 20px; height: 20px; flex-shrink: 0; }
 .button--primary {
@@ -334,8 +333,8 @@ fieldset { margin: 0 0 var(--space-5); padding: 0; border: 0; min-width: 0; }
   color: var(--brand-on-primary);
   box-shadow: 4px 4px 0 var(--brand-shadow);
 }
-.button--primary:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--brand-shadow); }
-.button--primary:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--brand-shadow); }
+.button--primary:hover { box-shadow: 5px 5px 0 var(--brand-shadow); }
+.button--primary:active { box-shadow: 0 0 0 var(--brand-shadow); }
 .button--quiet {
   border-color: transparent;
   background: transparent;
@@ -924,6 +923,5 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
     animation: none !important;
   }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
-  .button--primary:hover { transform: none; }
   .sticker:hover { transform: rotate(8deg); }
 }
