@@ -122,14 +122,50 @@ live file taken mid-write may not restore.
 
 ### Bringing the data from the platform
 
-The latest hourly snapshot may be missing the last change. Pause edits
-and leave the source app running until it writes a snapshot after the
-last save. Ask the platform owner for that snapshot. The default path
-inside the container is `/data/snapshot/app.db`. Check that the copy
-contains the last change and keep edits paused until the move is complete.
+The starter shares notes with everyone in the `user` group and does not
+record who wrote them. Before moving any owned or assigned records,
+including shared records that only their owner can edit, check every
+address stored as an owner or an assignee. Circuit gives access to
+whoever signs in with that address. Confirm that the same person will
+use that exact lower-case address on the new host. If anyone has left,
+do not give their address to anyone else. Stop if a match is uncertain
+or an address contains capitals. Have the address corrected first.
 
-Put the verified copy in `deploy/standalone/` on the new host as `app.db`.
-Stop the destination app, copy the file into its volume and start it again.
+Set up the new host with only the person checking the move in
+`authelia/users.yml`. Give that person only their usual groups. Keep
+everyone else on the old host until the checks below are complete. If
+the new host is already running, restart Authelia with
+`docker compose restart authelia` before copying the data, and confirm
+that nobody else can sign in.
+
+Pause edits and leave the source app running. For the starter's shared
+notes, ask the platform owner to check the last save in the live database.
+Use `sqlite3` on the source host, in the mounted directory containing
+the live `app.db`. Run the query as root or as the app’s user.
+The app image has no `sqlite3`. This read-only query
+shows the note number and UTC time without printing the note.
+
+```sh
+sqlite3 -readonly app.db 'SELECT id, created_at FROM notes ORDER BY id DESC LIMIT 1;'
+```
+
+Ask for both values and a snapshot of that same app taken after the save.
+The default paths inside the container are `/data/app.db` for the live file
+and `/data/snapshot/app.db` for the snapshot. Use the configured paths if
+the app sets `SQLITE_PATH` or `SNAPSHOT_PATH`. Only move the snapshot.
+
+On a fresh destination, put the snapshot in `deploy/standalone/` as `app.db`
+and run the query on the destination host in that folder. If either value
+differs or a note you expect is missing, stop and check the next hourly
+snapshot. For any other schema, compare the last save on both sides.
+
+Once you have verified the snapshot, ask the platform owner to stop
+the source app and run the query on the source host once more. If
+either value has changed, restart the source app, wait for a newer
+snapshot and repeat the checks. Otherwise keep the source app stopped.
+
+The following commands replace the destination database.
+Run them from `deploy/standalone/` once you have verified the copy.
 
 ```sh
 docker compose stop starterapp
@@ -138,9 +174,14 @@ docker compose run --rm --no-deps -v "$PWD/app.db:/in/app.db:ro" --entrypoint sh
 docker compose up -d
 ```
 
-The people who used the app on the platform need an entry each in `users.yml`,
-with the same address as before, so that the records they added remain
-theirs.
+Have the checker open the new app and confirm that the last saved note
+is visible. For an app with owned records, check which ones the person
+can see and, where applicable, edit. The checker can only verify their
+own access. Confirming each address before the move protects everyone
+else’s records. Keep edits paused. If anything
+differs, keep the new host closed. After the checks pass, add the other
+confirmed people to `authelia/users.yml` with their own groups and exact lower-case
+addresses. Restart Authelia as above and resume edits on the new host only.
 
 ### Backing up
 
