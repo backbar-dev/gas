@@ -156,6 +156,10 @@ grep -qx "      BACKBAR_PROXY_ADDRESS: 10.232.$n.2" deploy/apps/rota/docker-comp
   && grep -qx "        ipv4_address: 10.232.$n.2" deploy/standalone/docker-compose.yml \
   || fail "the app is not told Caddy's address, 10.232.$n.2, in both profiles"
 grep -q '^module github.com/example-owner/rota$' go.mod || fail "go.mod does not name the app's module path"
+# The app's module path can sort on either side of the Label imports.
+unformatted="$(gofmt -l .)"
+[[ -z "$unformatted" ]] || fail "the new app needs gofmt after the module rename:
+$unformatted"
 grep -q '(https://github.com/backbar-dev/gas)' README.md \
   || fail "the README's link to the template no longer names backbar-dev/gas"
 grep -q '(https://github.com/backbar-dev/circuit)' README.md \
