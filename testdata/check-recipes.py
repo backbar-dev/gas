@@ -163,6 +163,7 @@ def main():
         if anchor not in mn:
             print("FAIL main.go no longer has the lc.Started() the schedule recipe goes before")
             sys.exit(1)
+        mn = mn.replace("import (\n", 'import (\n\t"github.com/backbar-dev/circuit/lease"\n', 1)
         mn = mn.replace(anchor, sched[0] + anchor)
         open(main_path, "w").write(mn)
 

@@ -172,21 +172,117 @@ record label and reason in `backbar.yaml` and the descriptions in
 save and a refusal, and reopen the page to read a saved entry. Run
 `make generate`, commit the generated changes, then run `make ci`.
 
+## Changing the data an app stores
+
+Keep the data choices in `internal/store`. For a status with a fixed set of
+values, use the same constants in the writer and in `allowed` in `data.go`.
+For example, for a request with two possible states, add this entry.
+
+```go
+{Table: "requests", Column: "status", Values: []string{Submitted, Closed}},
+```
+
+Keep database initialisation in `Prepare` and put work that affects anyone
+outside the app in `OnActive`. This lets a private start check the migrated
+database without running jobs or sending mail.
+
+For a migration that intentionally removes data or rewrites stored values,
+add one `-- changes-data: table.column` line per affected column. Use the
+table and column names from before the migration, for example
+`-- changes-data: requests.status` when rewriting request statuses. Use
+`-- changes-data: table.*` for a removed table or lost records. Use the
+same specific reason in the migration's `-- destroys-data: <reason>`
+line and in `provisional: HARD: destroys-data: <file name>: <reason>`
+in the Decisions section of `design-docs/_index.md`. The owner confirms
+the decision by removing only `provisional: HARD: ` and keeping the
+rest of the line.
+
+Run `make generate` and review `deploy/data.json` and the generated
+`run.backbar.data` label in `Dockerfile` alongside the migration. The file
+records the schema, migration digests, allowed values and declarations.
+Never set a compatibility flag by hand.
+
+Keep `TestReleaseData` in `internal/store/release_data_test.go`. Use
+representative records and check their exact values. Choose the earlier
+version in this repository before making the change.
+
+- For setup, run `BASE=$(git rev-parse HEAD)` in the untouched starter.
+- For your first feature, commit the completed setup and run
+  `BASE=$(git rev-parse HEAD)` again before editing. Repeat this in the
+  destination repository if you bring a feature across from an offline trial.
+- For an installed app, ask the operator which commit is running. Make sure
+  that commit is available locally and set `BASE` to its full hash.
+
+After the change, run the checker in the same shell from the app root.
+It uses the Circuit version in `go.mod`.
+
+```sh
+go run github.com/backbar-dev/circuit/cmd/kitcompat -base "$BASE" .
+```
+
+Circuit uses the current test file in both versions. The previous version
+saves first, the new version reads and saves, the previous version reads
+and saves again, then the new version checks all three writes. The check
+uses the real stores and a disposable database. When migrations change,
+Circuit also runs the previous version’s tests against the new migrations.
+
+If the previous version still reads `body`, renaming it to `message` breaks
+rollback even if the new version passes its own tests. Keep `body` for
+writes and read it as `body AS message`. Hold the release if `kitcompat`
+fails, even when the owner has confirmed the change.
+
+### A save that loses its confirmation
+
+A database can pass `kitcompat` and still accept the same form twice.
+Use an existing business rule if it identifies one submission, such as
+one entry per person per day. Otherwise store a unique attempt key with
+the record. Both the new version and the one you can roll back to must
+recognise it.
+
+Interrupt the reply after a save commits, roll back and retry the original
+form. You should find one record. If the draft changed, keep it until the
+person explicitly chooses to add a separate record. Make that choice
+distinct from a second click on Save. If the original request never arrived,
+the edited draft should save normally.
+
+### Trying a migration on local preview data
+
+Stop the preview first. The hourly snapshot can be older than the last
+save. Use SQLite’s `.backup` command on `data/dev.db` (or your `DEV_DB`)
+to make a fresh copy in a new location outside `data/snapshot/`. Check the
+last expected save in the copy. `deploy/data.json` contains no saved records.
+
+Keep the backup unchanged. Make one disposable working copy of it.
+Use the same absolute path for each run. Stop one version before starting
+the next.
+
+1. In the new checkout, run
+   `DEV_DB=/absolute/path/to/working-copy.db make run`. Check the last save
+   in the browser and add a record you can recognise.
+2. Run the same command in the previous checkout. Check that it reads the
+   new record and add another.
+3. Switch back to the new checkout. Run the same command and check that
+   both additions appear exactly once alongside the original records.
+
+Starting from a fresh backup in step 2 would miss a rollback failure.
+Each checkout writes its own automatic snapshot to `data/snapshot/dev.db`.
+
 ## Removing the starter's notes
 
-For a migration that deliberately removes or rewrites data, include
-`-- destroys-data: <reason>` and identify the affected columns by their
-names before the migration. Use one `-- changes-data: table.column` line
-per column, or `-- changes-data: table.*` for a whole table or its rows.
-Keep the owner’s matching decision with the migration as shown below.
+### Add the new storage
 
-### Remove the feature while keeping its table
+Add the real feature and use a new migration for its storage. Keep the
+notes feature, its tests and the original `TestReleaseData`. Run the
+previous-release check above and release this change before removing the
+notes code.
 
-Add the replacement feature and any new storage while keeping the notes
-working. Once the replacement works, remove the notes code, tests and
-`circuit.records` entry. Leave the table in place so the previous release
-can still open its notes after a rollback. Its tests also need the table
-when they run against the new migrations.
+### Switch the test scenario and remove the notes feature
+
+Once the previous release has the real feature, replace the notes scenario
+in `internal/store/release_data_test.go` with one that reads and writes the
+new feature through the store API shared by both releases. Remove the
+notes code and tests in this change. Keep the notes table and all historical
+SQL so the previous release and its tests can still use the table.
 
 1. In `internal/web/server.go`, delete the two `/notes` routes, and make sure
    another route still uses `access.Role("user")`, as `AGENTS.md` requires.
@@ -222,12 +318,12 @@ describes the template rather than the app.
 
 ### Retire the unused table if needed
 
-Wait until the version you would roll back to includes the feature removal
-and its tests no longer use the table. Agree with the owner on what will
-happen to any remaining notes. Use the next available migration number, for
-example `internal/store/migrations/0003_drop_notes.sql` if `0002` added the
-replacement storage. If only discarded demo notes remain, the migration
-could look like this.
+Wait until the previous release and its tests no longer use the notes
+table. If the table can be retired, agree with the owner on what will
+happen to the remaining records and put the same reason in the new
+migration and the decisions log. For example, if only discarded demo
+records remain, use the next available migration number, such as
+`internal/store/migrations/0003_drop_notes.sql`.
 
 ```sql
 -- destroys-data: only discarded demo records remain in the retired notes table
@@ -236,29 +332,13 @@ DROP TABLE notes;
 ```
 
 Add `provisional: HARD: destroys-data: 0003_drop_notes.sql: only discarded demo records remain in the retired notes table`
-to the Decisions section of `design-docs/_index.md`. Use the actual file name
-and match the migration's reason. Keep the entry after the owner confirms it
-by removing the provisional marker. Keep `0001_init.sql` and every other
-historical migration intact.
+to the Decisions section of `design-docs/_index.md`. Keep the entry after the
+owner confirms the reason and removes the provisional marker. Leave
+`0001_init.sql` and the other historical migrations intact.
 
-### Check each change against the previous version
-
-Before editing, record the previous version's commit in this repository.
-For the first change in a newly set up app, commit setup and use
-`BASE=$(git rev-parse HEAD)` before editing. For an installed app, ask the
-operator which commit is running and set `BASE` to that commit.
-
-After each change, run `make generate`. Check the resulting files and run
-the following command from the app root in the same shell.
-
-```sh
-go run github.com/backbar-dev/circuit/cmd/kitcompat -base "$BASE" .
-```
-
-It checks migration history and runs the previous version's tests against
-new migrations. Commit the generated files and run `make ci`. Resolve any
-failure before publishing either stage. Changing the legacy deployment label
-cannot turn a failed check into a pass.
+For each stage, run `make generate`, review `deploy/data.json` and the
+`run.backbar.data` label in `Dockerfile`, and run `make ci` and the
+previous-release check before publication.
 
 ## Records that belong to one person
 
@@ -2933,11 +3013,11 @@ func (s *Store) DeleteNotesBefore(ctx context.Context, cutoff time.Time) (int64,
 }
 ```
 
-Then start it from `main` in `cmd/server/main.go`, beside the snapshot and
-before `lc.Started()`. During a deploy the old and new containers share the
-database for a few seconds, so the job takes a lease and runs in only one of
-them. The lifecycle starts it once the app is active and stops it when the
-app stops:
+Import `github.com/backbar-dev/circuit/lease` in `cmd/server/main.go`. Start
+the job beside the snapshot, before `lc.Started()`. During a deploy the old
+and new containers can share a database. The lease lets one run the job.
+The lifecycle starts the job when the app becomes active and stops it when
+the app stops.
 
 ```go
 	cleanup, err := st.Lease(ctx, "delete-old-notes", lease.Options{Log: log})

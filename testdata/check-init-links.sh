@@ -32,20 +32,20 @@ for invalid in starterapp rota--demo auth-portal longtitle backslash; do
   diff -qr "$work/original" "$work/retry" || fail "init.sh changed the copy before refusing $invalid"
 done
 
-# An invalid declaration must leave all four previous outputs intact.
+# An invalid declaration must leave all previous outputs intact.
 perl -0pe 's/^site:\n(?:[ \t]+.*\n)+/site: false\n/m' "$work/original/backbar.yaml" >"$work/retry/backbar.yaml"
 if (cd "$work/retry" && make generate >"$work/generate.log" 2>&1); then
   fail "make generate accepted site: false"
 fi
 grep -Fq '$.site: expected object' "$work/generate.log" || { cat "$work/generate.log" >&2; fail "expected a site error"; }
 early_outputs=(deploy/apps/starterapp/starterapp.caddy design-docs/connections.md design-docs/records.md)
-for output in "${early_outputs[@]}" deploy/declaration.json; do
+for output in "${early_outputs[@]}" deploy/declaration.json deploy/data.json Dockerfile; do
   cmp "$work/original/$output" "$work/retry/$output" || fail "a failed generation changed $output"
 done
 
 # A read-only stdout must fail generation even when the data is valid.
 (cd "$work/original" && go build -o "$work/render" ./cmd/server)
-for flag in -caddy -connections -records -declaration -routes; do
+for flag in -caddy -connections -records -declaration -data-definition -data-labels -routes; do
   "$work/render" "$flag" >/dev/null
   if "$work/render" "$flag" 1<"$work/original/backbar.yaml" 2>"$work/write.log"; then
     fail "$flag ignored a failed write"

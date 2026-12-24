@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# init.sh and make generate use the same app binary for all four files.
+# init.sh and make generate use the same app binary for all generated files.
 # Finish every render before replacing any previous output.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,12 @@ render() {
   if [[ -f $target ]]; then
     cp -p "$target" "$staged"
   fi
-  "$work/server" "$2" >"$staged"
+  if [[ $target == ./Dockerfile ]]; then
+    sed -E '/^LABEL run\.backbar\.data(-changes)?=/d' "$target" >"$staged"
+    "$work/server" "$2" >>"$staged"
+  else
+    "$work/server" "$2" >"$staged"
+  fi
   outputs+=("$target")
 }
 
@@ -30,6 +35,8 @@ render deploy/apps/starterapp/starterapp.caddy -caddy
 render design-docs/connections.md -connections
 render design-docs/records.md -records
 render deploy/declaration.json -declaration
+render deploy/data.json -data-definition
+render ./Dockerfile -data-labels
 
 for target in "${outputs[@]}"; do
   mv "$work/${target##*/}" "$target"

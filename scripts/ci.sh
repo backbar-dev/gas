@@ -42,7 +42,7 @@ PERF_HARNESS=1 go test -tags kittest -race -count=1 ./...
 step "Check the embedded declaration and registered routes"
 go test -count=1 -run '^(TestEmbeddedManifest|TestDeclaredRoutes)$' . ./internal/web
 
-step "The previous release on this release's migrations (kitcompat)"
+step "Stored data across releases (kitcompat)"
 if git rev-parse --verify --quiet "origin/main^{commit}" >/dev/null; then
   go run "$KIT/cmd/kitcompat@$KIT_VERSION" -base origin/main .
 else

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "schema": [
+    "CREATE TABLE kit_jobs (\n\tid INTEGER PRIMARY KEY,\n\tkind TEXT NOT NULL,\n\tpayload BLOB NOT NULL,\n\tidem_key TEXT UNIQUE,\n\tstate TEXT NOT NULL CHECK (state IN ('queued', 'running', 'done', 'failed')),\n\tattempts INTEGER NOT NULL DEFAULT 0,\n\tmax_attempts INTEGER NOT NULL,\n\trun_at INTEGER NOT NULL,\n\tlocked_by TEXT,\n\tlocked_until INTEGER,\n\tlast_error TEXT,\n\tcreated_at INTEGER NOT NULL,\n\tupdated_at INTEGER NOT NULL,\n\ttenant TEXT,\n\tephemeral INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE kit_leases (\n\t\tname TEXT PRIMARY KEY,\n\t\tholder TEXT NOT NULL,\n\t\texpires_at INTEGER NOT NULL,\n\t\tacquired_at INTEGER NOT NULL)",
+    "CREATE TABLE kit_migrations (\n\t\tname TEXT PRIMARY KEY, sha256 TEXT NOT NULL, applied_at TEXT NOT NULL)",
+    "CREATE TABLE notes (\n    id         INTEGER PRIMARY KEY,\n    body       TEXT    NOT NULL CHECK (length(body) BETWEEN 1 AND 2000),\n    created_at TEXT    NOT NULL -- RFC 3339, UTC\n)",
+    "CREATE INDEX kit_jobs_due ON kit_jobs (state, run_at)"
+  ],
+  "migrations": [
+    {
+      "migration": "0001_init.sql",
+      "sha256": "91c64fa45206f46098282bc2913e0987b0263615ed32cd530ac65c80fec9e3a8"
+    }
+  ],
+  "allowed": []
+}

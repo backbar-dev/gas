@@ -6,6 +6,8 @@
 //	server -caddy        print the Caddy snippet generated from the routes
 //	server -connections  print design-docs/connections.md from backbar.yaml
 //	server -records      print design-docs/records.md from backbar.yaml and the code
+//	server -data-definition  print deploy/data.json from an empty database
+//	server -data-labels  print the generated image labels for the same data
 //	server -declaration  print deploy/declaration.json, which the image carries
 //	                     as a label for the server's policy check
 //	server -members G    print group G's members as the gateway gives them to
@@ -14,6 +16,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,8 +28,6 @@ import (
 	"github.com/backbar-dev/circuit/declaration"
 	"github.com/backbar-dev/circuit/egress"
 	"github.com/backbar-dev/circuit/gateway"
-	"github.com/backbar-dev/circuit/jobs"
-	"github.com/backbar-dev/circuit/lease"
 	"github.com/backbar-dev/circuit/lifecycle"
 	"github.com/backbar-dev/circuit/mail"
 	"github.com/backbar-dev/circuit/ownership"
@@ -54,11 +55,33 @@ func main() {
 	caddy := flag.Bool("caddy", false, "print the generated Caddy snippet and exit")
 	connections := flag.Bool("connections", false, "print the connections page and exit")
 	records := flag.Bool("records", false, "print the records page and exit")
+	data := flag.Bool("data-definition", false, "print the database definition and exit")
+	labels := flag.Bool("data-labels", false, "print the generated data labels and exit")
 	decl := flag.Bool("declaration", false, "print the app's declaration and exit")
 	members := flag.String("members", "", "print a group's members as the gateway gives them to this app, and exit")
 	checkZone := flag.String("check-zone", "", "check that a time zone's name is known, such as Australia/Melbourne, and exit")
 	flag.Parse()
 
+	if *data || *labels {
+		definition, err := store.DataDefinition(context.Background())
+		if err != nil {
+			fatal(err)
+		}
+		b, err := definition.JSON()
+		if err != nil {
+			fatal(err)
+		}
+		if *labels {
+			changes, err := definition.ChangesJSON()
+			if err != nil {
+				fatal(err)
+			}
+			writeStdout(fmt.Sprintf("LABEL run.backbar.data=\"sha256:%x\"\nLABEL run.backbar.data-changes=%q\n", sha256.Sum256(b), changes))
+		} else {
+			writeStdout(string(b))
+		}
+		return
+	}
 	if *checkZone != "" {
 		if _, err := config.Zone(*checkZone); err != nil {
 			fatal(err)
@@ -169,11 +192,22 @@ func main() {
 		fatal(err)
 	}
 	defer st.Close()
+	snapLease, queue, err := st.Prepare(ctx, log)
+	if err != nil {
+		fatal(err)
+	}
 	lc.Check("database", st.Ready)
+	// Check the migrated data once, before opening any listener. The
+	// private process never activates the job or snapshot loops.
+	if lifecycle.PrivateCheck() {
+		if err := st.CheckValues(ctx); err != nil {
+			fatal(err)
+		}
+	}
 	// The database's waits, retries, slow transactions and a large WAL, in
 	// the log once a minute when there is something to report. The perf
 	// build reads the same counters itself, so it leaves this off.
-	if logSQLiteCounters {
+	if logSQLiteCounters && !lifecycle.PrivateCheck() {
 		go st.LogCounters(ctx, time.Minute, log)
 	}
 	counters := st.Counters
@@ -182,22 +216,12 @@ func main() {
 	// The hourly snapshot the backup reads. During a deploy two containers
 	// share the database, so the snapshot takes a lease and only one of
 	// them writes it.
-	snapLease, err := st.Lease(ctx, "snapshot", lease.Options{Log: log})
-	if err != nil {
-		fatal(err)
-	}
 	lc.OnActive("snapshot", func(ctx context.Context) error {
 		return snapLease.Run(ctx, func(ctx context.Context) error {
 			snapshotLoop(ctx, log, st.Path(), cfg.SnapshotPath)
 			return nil
 		})
 	})
-
-	// Work done outside a request goes on the job queue (docs/RECIPES.md).
-	queue, err := st.Jobs(ctx, jobs.Options{Log: log})
-	if err != nil {
-		fatal(err)
-	}
 
 	membersClient, err := gateway.NewMembersClient(cfg.MembersURL, cfg.MembersToken)
 	if err != nil {

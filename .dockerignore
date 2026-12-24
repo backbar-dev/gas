@@ -8,6 +8,7 @@ docs
 design-docs
 template-docs
 deploy
+!deploy/data.json
 **/*_test.go
 .env
 *.db
