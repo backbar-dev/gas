@@ -14,10 +14,6 @@ services:
   "starterapp":
     image: ghcr.io/OWNER/REPO:main
     restart: unless-stopped
-    labels:
-      # The legacy shell deployer reads this label. Circuit checks the
-      # previous release against new migrations regardless of this value.
-      vps-scaffold.deploy.migration: compatible
     # CIS Docker section 5 hardening. The audit and CI check every line.
     user: "65532:65532"
     cap_drop:
