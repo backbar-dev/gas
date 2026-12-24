@@ -17,10 +17,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/backbar-dev/gas/brand"
 	brands "github.com/backbar-dev/label"
 	"github.com/backbar-dev/label/contract"
 	"gopkg.in/yaml.v3"
+
+	"github.com/backbar-dev/gas/brand"
 )
 
 const dest = "brand/pack"
