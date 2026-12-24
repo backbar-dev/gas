@@ -2943,9 +2943,10 @@ In `internal/store/prepare.go`, add this block to `Prepare` just before
 	}
 ```
 
-Prepare the replay store even when the setting is absent. This includes
-`kit_webhook_deliveries` in `-data-definition` when building the image
-without a secret. Pass the prepared store to the handler in
+Create every helper table in `Prepare` regardless of the app's settings.
+An app's CI runs without the webhook secret. If you wait for that secret
+before creating `kit_webhook_deliveries`, both the build and its tests
+can miss the table. Pass the prepared replay store to the handler in
 `internal/web/hooks.go`.
 
 ```go
@@ -2965,6 +2966,10 @@ func (s *Server) newGitHubHook(replay *webhook.SQLiteReplay) (*webhook.Endpoint,
 	if secret == "" {
 		return nil, nil
 	}
+	if replay == nil {
+		s.log.Warn("GitHub webhook disabled because Prepare did not initialise the replay store")
+		return nil, nil
+	}
 	if len(secret) < webhook.MinSecretBytes {
 		return nil, errors.New("GITHUB_WEBHOOK_SECRET must be at least 32 characters")
 	}
@@ -2982,7 +2987,7 @@ Add `github *webhook.Endpoint` to `Server`. Build the endpoint at the end
 of `New`, before `return s, nil`.
 
 ```go
-	if d.Store != nil && d.Store.Replay != nil {
+	if d.Store != nil {
 		if s.github, err = s.newGitHubHook(d.Store.Replay); err != nil {
 			return nil, err
 		}
@@ -2998,8 +3003,10 @@ rt.Handle("POST /hooks/github", access.Webhook("GitHub pushes"), s.github)
 The router accepts only a handler from `webhook.Handler` on a webhook route,
 so a webhook cannot be served without verification. During route generation
 or when the setting is absent, `s.github` is nil and answers 404. This lets
-the ordinary tests and container checks run without a key. A nonempty key
-shorter than 32 bytes stops startup. The handler checks the signature
+the ordinary tests and container checks run without a key. If the key is set
+but the replay store is missing, the endpoint stays closed and the server
+logs a warning. With the store ready, a nonempty key shorter than 32 bytes
+stops startup. The handler checks the signature
 and body size before passing a delivery to your function. It remembers
 successful GitHub delivery IDs for 90 days. GitHub signs no timestamp.
 
