@@ -12,6 +12,7 @@ from the repository root:
 """
 
 import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -29,6 +30,34 @@ def run(cmd, cwd, env=None):
     return r.stdout
 
 
+def check_note_retirement(folder, md, drop):
+    # Keep this example separate. The combined app still uses notes.
+    # Use the real store and its readiness test from the first release.
+    for rel in ("go.mod", "go.sum", "app.go", "compliance/README.md",
+                "internal/store/store.go", "internal/store/ready_test.go",
+                "internal/store/migrations_test.go", "design-docs/_index.md"):
+        (folder / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(ROOT) / rel, folder / rel)
+    migrations = folder / "internal/store/migrations"
+    shutil.copytree(Path(ROOT) / "internal/store/migrations", migrations)
+    manifest = (Path(ROOT) / "backbar.yaml").read_text()
+    manifest = re.sub(r"^  records:\n    - table: notes\n(?:      .*\n)+", "", manifest, flags=re.M)
+    (folder / "backbar.yaml").write_text(manifest)
+    run(["git", "init", "-q"], folder)
+    run(["git", "add", "."], folder)
+    run(["git", "-c", "user.name=check", "-c", "user.email=check@example.invalid",
+         "commit", "-q", "-m", "Retire the feature with the notes table intact"], folder)
+    run(["go", "test", "-tags", "kittest", "./internal/store"], folder)
+
+    # The second release adds only the documented migration and decision.
+    (migrations / "0003_drop_notes.sql").write_text(drop)
+    decision, = re.findall(r"`(provisional: HARD: destroys-data: 0003_drop_notes\.sql: [^`]+)`", md)
+    with (folder / "design-docs/_index.md").open("a") as log:
+        log.write(f"\n- {decision}\n")
+    print(run(["go", "run", "github.com/backbar-dev/circuit/cmd/kitcompat",
+               "-base", "HEAD", "."], folder).strip())
+
+
 def main():
     work = tempfile.mkdtemp(prefix="recipes-")
     app = os.path.join(work, "app")
@@ -44,6 +73,8 @@ def main():
     shutil.copytree(ROOT, app, ignore=ignore)
     md = open(os.path.join(app, "docs", "RECIPES.md")).read()
     blocks = re.findall(r"```(\w+)\n(.*?)```", md, re.S)
+    drop, = [sql for lang, sql in blocks if lang == "sql" and "DROP TABLE notes;" in sql]
+    check_note_retirement(Path(work) / "retirement", md, drop)
     # The empty-record errors read exactly as the owner approved them.
     for sentence in ("The draft is empty. Write something before saving it.",
                      "The comment is empty. Write something before adding it."):
@@ -73,7 +104,7 @@ def main():
             write(os.path.join("internal", "store", "notes.go"), "\n" + b, "a")
     n_sql = 1
     for lang, b in blocks:
-        if lang == "sql":
+        if lang == "sql" and b != drop:
             n_sql += 1
             write(os.path.join("internal", "store", "migrations", f"{n_sql:04d}_recipe.sql"), b)
         if lang == "html":
