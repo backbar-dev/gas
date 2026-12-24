@@ -28,8 +28,10 @@ and Python with Playwright only to run the browser check.
   `AGENTS.md` first; the rules there are the ones CI enforces.
   `docs/RECIPES.md` has worked examples of the usual changes, and
   `docs/SECURITY.md` sets out what keeps the app safe.
-- See how to [adapt the starter's notes](docs/RECIPES.md#adapting-the-starters-notes)
-  for your first workflow.
+- Commit the setup before building your first feature. In the app root,
+  run `BASE=$(git rev-parse HEAD)` to record that starting point.
+  See how to [adapt the starter's notes](docs/RECIPES.md#adapting-the-starters-notes)
+  and [check the change against that commit](docs/RECIPES.md#changing-the-data-an-app-stores).
 - If you change the `TIME_ZONE` default in `backbar.yaml` after setup,
   `make generate` leaves both example files unchanged. To change the
   default for `make run`, edit `deploy/apps/starterapp/.env.example`.
@@ -57,7 +59,7 @@ to the update bot.
 | `make test` | Vets and tests the code, with `go test -tags kittest ./...` |
 | `make lint` | Runs formatting, staticcheck, govulncheck and the platform's checks |
 | `make ci` | Runs everything CI runs: lint, the race tests and `make check-generated`, then gitleaks, the image, the locked-down probe, kitgate and the standalone profile when Docker is running, and kitmutate |
-| `make generate` | Regenerates the stylesheet, the Caddy snippet, the connections page and the records page |
+| `make generate` | Rebuilds the stylesheet, Caddy snippet, connections and records pages, app declaration, data definition and image labels |
 | `make check-generated` | Fails when `make generate` would change a committed file, as CI does; if it fails, check the diff it prints and commit it |
 | `make pack` | Copies the brand pack that `brand/brand.yaml` names into `brand/pack/`; run `make generate` after it |
 | `make image` | Builds the container image |
@@ -67,7 +69,8 @@ to the update bot.
 
 If you started with `--offline`, keep the trial on your computer. Set up
 a fresh copy of [Gas](https://github.com/backbar-dev/gas) without `--offline`
-using your repository and approver. Review the changes since the trial’s
+using your repository and approver. Commit its setup and record `BASE`
+again in that repository. Review the changes since the trial’s
 setup commit and bring across the features, tests and design decisions you
 want to keep. Use the new module path in imports and review any changes to
 `backbar.yaml` with the app owner. Keep the new copy’s repository settings,

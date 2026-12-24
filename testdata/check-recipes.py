@@ -4,13 +4,15 @@ It copies the template to a temporary folder, applies every recipe at once
 (files, routes, the migrations, the schedule, the declared records and their
 access-matrix rows), stubs any handler a route line names but no recipe
 defines, then vets and tests the result and checks that the routes and the
-records page still generate. With --mutate it also runs kitmutate, which
+records page still generate. The two-instance test compares the started
+app with -data-definition. With --mutate it also runs kitmutate, which
 requires the matrix to catch a missing check on every declared table. Run
 from the repository root:
 
     python3 testdata/check-recipes.py [--mutate]
 """
 
+import json
 import os
 from pathlib import Path
 import re
@@ -144,9 +146,16 @@ def main():
     if "github *webhook.Endpoint" not in srv and any("s.github" in l for l in route_lines):
         srv = re.sub(r"(type Server struct \{.*?)\n\}", r"\1\n\tgithub *webhook.Endpoint\n}", srv, count=1, flags=re.S)
         srv = srv.replace("import (\n", 'import (\n\t"github.com/backbar-dev/circuit/webhook"\n', 1)
-        build = [b for b in go if b.lstrip().startswith("if d.Store != nil")][0]
+        store = Path(app) / "internal/store"
+        field, = re.findall(r"`(Replay \*webhook\.SQLiteReplay)`", md)
+        store_path = store / "store.go"
+        store_path.write_text(store_path.read_text().replace("type Store struct {", "type Store struct {\n\t" + field, 1))
+        prepare, = [b for b in go if b.lstrip().startswith("s.Replay, err =")]
+        path = store / "prepare.go"
+        anchor = "\treturn snapLease, queue, nil"
+        path.write_text(path.read_text().replace(anchor, prepare + anchor, 1))
+        build, = [b for b in go if b.lstrip().startswith("if d.Store != nil")]
         srv = srv.replace("\treturn s, nil\n}", build + "\treturn s, nil\n}", 1)
-        srv = srv.replace("import (\n", 'import (\n\t"context"\n', 1)
     existing = "".join(open(os.path.join(web, f)).read() for f in os.listdir(web) if f.endswith(".go"))
     existing += srv
     for name in sorted(set(re.findall(r"\bs\.(\w+)\)?\s*$", "\n".join(route_lines), re.M))):
@@ -163,13 +172,21 @@ def main():
         if anchor not in mn:
             print("FAIL main.go no longer has the lc.Started() the schedule recipe goes before")
             sys.exit(1)
+        mn = mn.replace("import (\n", 'import (\n\t"github.com/backbar-dev/circuit/lease"\n', 1)
         mn = mn.replace(anchor, sched[0] + anchor)
         open(main_path, "w").write(mn)
 
     env = dict(os.environ, GITHUB_WEBHOOK_SECRET="x" * 40)
     run(["gofmt", "-w", "."], app)
     run(["go", "vet", "./..."], app, env)
-    run(["go", "test", "-tags", "kittest", "./..."], app, env)
+    # Start the combined app with a fixture setting. The two-instance test
+    # compares the actual database with the definition after a full start.
+    run(["go", "test", "-count=1", "-tags", "kittest", "./..."], app, env)
+    # Images are built without settings. The delivery table must still exist.
+    definition = run(["go", "run", "./cmd/server", "-data-definition"], app,
+                     dict(env, GITHUB_WEBHOOK_SECRET=""))
+    if not any("CREATE TABLE kit_webhook_deliveries " in ddl for ddl in json.loads(definition)["schema"]):
+        sys.exit("FAIL the webhook delivery table is missing from -data-definition without a secret")
     routes = run(["go", "run", "./cmd/server", "-routes"], app, env)
     run(["go", "run", "./cmd/server", "-caddy"], app, env)
     records = run(["go", "run", "./cmd/server", "-records"], app, env)

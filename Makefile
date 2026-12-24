@@ -84,7 +84,8 @@ generate:
 	scripts/generate-files.sh
 
 check-generated: generate
-	@git diff --exit-code -- deploy design-docs brand/brand.css brand/fonts brand/pack internal/web/static/native.min.css || \
+	@git ls-files --error-unmatch deploy/data.json >/dev/null
+	@git diff --exit-code -- Dockerfile deploy design-docs brand/brand.css brand/fonts brand/pack internal/web/static/native.min.css || \
 	  { echo "make generate changed the files above. Check the diff, then commit it." >&2; exit 1; }
 
 build:

@@ -37,10 +37,12 @@ the browser check.
    the app's shared parts current, as "Keeping the app up to date" below
    describes. A repository under your own account works too, but you set up
    those updates yourself.
-2. Clone your repository and run `scripts/init.sh` from its root. The script
+2. Clone your repository. From its root, run `BASE=$(git rev-parse HEAD)`
+   to record the starter commit, then run `scripts/init.sh`. The script
    asks for the app's name, title, data class and time zone, your organisation
    and contact email, and who approves changes. It renames the app and runs
-   the tests. Commit and push the result. CI runs on every push. Agree on
+   the tests. Commit the result. Check setup as described below before
+   pushing. CI runs on every push. Agree on
    the app's web address with the platform owner [when you deploy it](docs/DEPLOYING.md).
 
    For a local trial without a GitHub account, start from a fresh copy.
@@ -48,6 +50,7 @@ the browser check.
    ```sh
    git clone --depth 1 https://github.com/backbar-dev/gas.git myapp
    cd myapp
+   BASE=$(git rev-parse HEAD)
    scripts/init.sh --offline
    ```
 
@@ -55,6 +58,10 @@ the browser check.
    and leaves a TODO for the approver in `.github/CODEOWNERS`. Commit the setup
    locally before adding features. That gives you a starting point for
    [moving your work into your own repository](docs/README.app.md#deploying).
+
+   In either case, [check setup against the starter](docs/RECIPES.md#changing-the-data-an-app-stores)
+   with the `BASE` you recorded. Once setup is committed, run
+   `BASE=$(git rev-parse HEAD)` again before starting the first feature.
 3. Run the app with `make run` and open `http://127.0.0.1:8080/`. To change
    the home page description, edit `internal/web/templates/home.html`.
    The app embeds its templates, so press `Ctrl+C` in the terminal, run
@@ -120,7 +127,7 @@ improvements to the template do not reach an existing app.
 | `make doctor` | Checks that this computer has the tools the project pins in `mise.toml`, and Docker, says how to fix anything missing, and writes `doctor.json` |
 | `make perf` | Load-tests a local build with k6 and profiles it (`docs/PERFORMANCE.md`) |
 | `make seed SIZE=10k` | Builds a deterministic dataset for `make perf DATA=10k` (`docs/PERFORMANCE.md`) |
-| `make generate` | Regenerates the stylesheet, the Caddy snippet, the connections page and the records page |
+| `make generate` | Rebuilds the stylesheet, Caddy snippet, connections and records pages, app declaration, data definition and image labels |
 | `make check-generated` | Fails when `make generate` would change a committed file, as CI does; if it fails, check the diff it prints and commit it |
 | `make pack` | Copies the brand pack that `brand/brand.yaml` names into `brand/pack/`; run `make generate` after it |
 | `make image` | Builds the container image |

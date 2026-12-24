@@ -319,7 +319,7 @@ if [[ "$pack" != own ]]; then
   fi
 fi
 
-echo "Regenerating the Caddy snippet, the connections page, the records page and the declaration."
+echo "Regenerating the Caddy snippet, the connections page, the records page, the declaration and the database definition."
 scripts/generate-files.sh
 
 # Once generation succeeds, make test can rerun the checks on the new app.

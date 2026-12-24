@@ -12,7 +12,9 @@ checks if the CLI is missing or `result.repo.kind` differs from `app`.
 For a recognised app, run `backbar guide app`. Use `backbar guide gas` when
 maintaining the template. If `backbar init --help` lists `--plan`, preview
 the setup command on a fresh copy with `backbar init --plan`. After setup,
-look for the local commands in `result.local_commands`.
+run `backbar context --json` again. If it reports `unknown` or lists no
+local commands, run `make doctor`, then `make run` from the app root.
+Run `make test` in a second terminal. Otherwise use `result.local_commands`.
 
 Read `docs/CONVENTIONS.md` before adding a feature, `docs/PERFORMANCE.md`
 before adding a list, a query or background work, and `docs/COPY.md` before
@@ -228,9 +230,13 @@ address, and never for the organisation's network or a card, which name nobody.
 - All data lives in SQLite through `internal/store`. Every query passes its
   values as parameters (`?`). Never build SQL by joining strings.
 - A schema change is a new file, `internal/store/migrations/0002_<what>.sql`.
-  Never edit a migration that has been merged; the app refuses to start if
+  Never edit a migration that has been merged. The app refuses to start if
   one has changed. To remove the starter's notes, follow "Removing the
   starter's notes" in `docs/RECIPES.md`.
+- When the format or meaning of stored values changes without a schema
+  change, add a new numbered migration. A SQL comment describing the
+  change is enough if no SQL needs to run. The migration changes the
+  image's data label. Test that both releases can read each other's values.
 - `TestMigrationsKeepData` runs each migration against a database that
   already holds rows and checks for structural loss. Use representative
   records and exact expected values to check what a rewrite does to their
@@ -243,11 +249,24 @@ address, and never for the organisation's network or a card, which name nobody.
   Decisions section of `design-docs/_index.md`, with the same reason in both.
   The owner confirms the decision by removing only `provisional: HARD: `.
   Keep the decision in the log and hold publication while it is provisional.
-- Check the previous release with `kitcompat` as shown in `docs/RECIPES.md`.
-  The legacy deployment label cannot waive the check. Remove the starter
-  notes code, tests and `circuit.records` entry with the table intact.
-  Only consider dropping the table in a later release, once the previous
-  release and its tests have stopped using it. Keep historical migrations.
+- After a change to stored data, run `make generate` and review
+  `deploy/data.json` and the generated `run.backbar.data` label in
+  `Dockerfile` alongside the migration. Never set a compatibility flag by hand.
+- Keep `TestReleaseData` in `internal/store/release_data_test.go` up to date
+  with the records people depend on. Run `kitcompat` as shown in
+  `docs/RECIPES.md`. Check setup against the original starter, the first
+  feature against the completed setup and updates against the running release.
+  Use a commit from this repository for each comparison. Circuit
+  overlays the current test file on both versions for all four opens of
+  the same temporary database. The scenario must read and
+  write through the real store in both versions. Hold the release if the
+  check fails, even with a confirmed decision.
+- To replace the starter's notes, first add the real feature's storage
+  while keeping the notes and the original release-data scenario. In the
+  next release, switch to a scenario using the real feature in both
+  versions and remove the notes code and tests while keeping the table.
+  Retire the table only after the previous release and its tests no longer
+  use it. Keep the historical migrations intact.
 - If the app will hold information about identifiable people, including the
   names or email addresses of its own users, set `data.class` in `backbar.yaml`
   to `personal`, or to `health` for sensitive information such as health
@@ -370,7 +389,7 @@ operator checks the image and the decisions for each copy separately.
 
 ## Files you must not edit
 
-- `deploy/apps/starterapp/starterapp.caddy`, `deploy/declaration.json`,
+- `deploy/apps/starterapp/starterapp.caddy`, `deploy/declaration.json`, `deploy/data.json`,
   `design-docs/connections.md` and `design-docs/records.md`, which are
   generated.
 - `internal/web/static/js/vendor/`, which is changed only with its

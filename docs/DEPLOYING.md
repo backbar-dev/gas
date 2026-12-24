@@ -58,7 +58,9 @@ The [standalone profile](STANDALONE.md) keeps Authelia's sign-out link.
    under [the two-signature rule](https://github.com/backbar-dev/machine/blob/main/spec/backbar-yaml/v1/README.md#a71-how-a-change-is-accepted-the-two-signature-rule).
    After deployment, verify the app and give the agreed roles through
    the sign-in service's admin pages.
-4. **Update an image.** Change the digest in `backbar-decisions.yaml`.
+4. **Update an image.** Check the new `deploy/data.json` and release notes.
+   Use the `backbar.yaml` from the same release as the image, then change
+   the digest in `backbar-decisions.yaml`.
    Check the pair, regenerate the server files and review the changes
    together. Editing only the generated Compose file fails the check.
 
