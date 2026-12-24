@@ -23,7 +23,7 @@ and the template's CI runs it on every change to the template.
 | Guests, network access and break-glass cards | The gateway offers all three. | None of the three exists. A page that a network or a card could open on the platform needs a signed-in person here. |
 | Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
 | The host | The platform hardens the host to CIS Level 2, audits it, and applies security updates. | The host's owner hardens and updates the host. |
-| Backups | The platform copies the hourly snapshot off the server and checks the copies every week. | The hourly snapshot stays on the host until you copy it off. |
+| Backups | The nightly backup includes separate copies of the database and the hourly snapshot. Backbar checks the backup repository weekly. | The hourly snapshot stays on the host until you copy it off. |
 | Deploying | Once push to deploy is on, each push to `main` reaches the server within about fifteen minutes. | You pin the new image and restart the app. |
 | Updates | Renovate keeps every image on the server current. | Renovate proposes new Caddy and Authelia images in the app's repository, and you apply them on the host. |
 | Alerts and logs | The platform sends alerts, keeps the access log and exports the logs. | Docker keeps each container's log on the host. |
@@ -115,10 +115,20 @@ app's `backbar.yaml`.
 
 ## Moving the data
 
-The app keeps everything in one SQLite file, `/data/app.db`, on the
-`app_data` volume, and writes a consistent copy to `/data/snapshot/app.db`
-every hour. The snapshot is the file to move or back up, because a copy of the
-live file taken mid-write may not restore.
+By default, the app stores its data in `/data/app.db` on the `app_data`
+volume and writes an hourly snapshot to `/data/snapshot/app.db`. If your
+app sets `SQLITE_PATH` or `SNAPSHOT_PATH`, use those paths in the steps
+below.
+
+For a planned move from a running server, check the last save in the
+hourly snapshot before moving it. Copying the live file during a write
+can leave you with an unusable database.
+
+In a nightly Backbar backup, check the copy of the live database for
+the last known save. Backbar uses SQLite to take a consistent copy.
+With the default paths, this is `app.db` at the root of the volume.
+The hourly copy in `snapshot/app.db` can be missing that save even
+when both files open successfully.
 
 ### Bringing the data from the platform
 
@@ -143,18 +153,15 @@ notes, ask the platform owner to check the last save in the live database.
 Use `sqlite3` on the source host, in the mounted directory containing
 the live `app.db`. Run the query as root or as the app’s user.
 The app image has no `sqlite3`. This read-only query
-shows the note number and UTC time without printing the note.
+shows the note number and UTC time without printing the note. Stop the
+move if the query fails at any point.
 
 ```sh
 sqlite3 -readonly app.db 'SELECT id, created_at FROM notes ORDER BY id DESC LIMIT 1;'
 ```
 
-Ask for both values and a snapshot of that same app taken after the save.
-The default paths inside the container are `/data/app.db` for the live file
-and `/data/snapshot/app.db` for the snapshot. Use the configured paths if
-the app sets `SQLITE_PATH` or `SNAPSHOT_PATH`. Only move the snapshot.
-
-On a fresh destination, put the snapshot in `deploy/standalone/` as `app.db`
+Ask for both values and an hourly snapshot of that app taken after the
+save. On a fresh destination, put it in `deploy/standalone/` as `app.db`
 and run the query on the destination host in that folder. If either value
 differs or a note you expect is missing, stop and check the next hourly
 snapshot. For any other schema, compare the last save on both sides.
