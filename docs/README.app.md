@@ -47,7 +47,8 @@ GitHub checks from the same release, set the Circuit `uses:` lines in
 `.github/workflows/ci.yml` and `.github/workflows/mutation.yml` to that
 release’s full commit SHA.
 
-Renovate proposes updates and can merge Go module patches once CI passes.
+Renovate proposes updates and can merge patch releases of Circuit’s Go
+module once CI passes.
 Review and merge minor and major releases and changes to either workflow.
 If CI reports a generated file has changed, run `make generate` on the
 update branch, commit the changes and push them.
