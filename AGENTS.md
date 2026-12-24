@@ -232,23 +232,22 @@ address, and never for the organisation's network or a card, which name nobody.
   one has changed. To remove the starter's notes, follow "Removing the
   starter's notes" in `docs/RECIPES.md`.
 - `TestMigrationsKeepData` runs each migration against a database that
-  already holds rows, and fails when one deletes rows, drops a table or a
-  column, or empties a column. When a migration must destroy data, add the
-  line `-- destroys-data: <the reason>` to it, and add
-  `provisional: HARD: destroys-data: <file name>: <the reason>` to the
-  Decisions section of `design-docs/_index.md`. This is a hard-to-undo
-  decision: never deploy the app while the line is provisional, and never
-  remove `provisional: HARD: ` yourself. The one exception is the starter's
-  notes, which a new app drops before its first deployment as
-  "Removing the starter's notes" in `docs/RECIPES.md` says.
-- The server bundle declares `vps-scaffold.deploy.migration: compatible`: the
-  previous release must still work on the data a new migration leaves,
-  because a failed deploy rolls back to it. Make a schema change in two
-  releases: add what the new code needs now, and remove what the old code
-  needs in a later release. kitcompat runs the previous release's tests on
-  the new migrations. If a release cannot keep the promise, set the label to
-  `incompatible` in that release, say so in your report, and set it back in
-  the next.
+  already holds rows and checks for structural loss. Use representative
+  records and exact expected values to check what a rewrite does to their
+  meaning.
+- For an intentional data removal or rewrite, add one
+  `-- changes-data: table.column` line per affected column using the names
+  from before the migration. Use `-- changes-data: table.*` when removing
+  a table or its records. Put `-- destroys-data: <reason>` in the migration
+  and `provisional: HARD: destroys-data: <file name>: <reason>` in the
+  Decisions section of `design-docs/_index.md`, with the same reason in both.
+  The owner confirms the decision by removing only `provisional: HARD: `.
+  Keep the decision in the log and hold publication while it is provisional.
+- Check the previous release with `kitcompat` as shown in `docs/RECIPES.md`.
+  The legacy deployment label cannot waive the check. Remove the starter
+  notes code, tests and `circuit.records` entry with the table intact.
+  Only consider dropping the table in a later release, once the previous
+  release and its tests have stopped using it. Keep historical migrations.
 - If the app will hold information about identifiable people, including the
   names or email addresses of its own users, set `data.class` in `backbar.yaml`
   to `personal`, or to `health` for sensitive information such as health

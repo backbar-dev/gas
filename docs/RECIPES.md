@@ -174,8 +174,19 @@ save and a refusal, and reopen the page to read a saved entry. Run
 
 ## Removing the starter's notes
 
-When the app needs a different workflow, keep the notes working until the
-replacement works. Then remove the starter feature in one change.
+For a migration that deliberately removes or rewrites data, include
+`-- destroys-data: <reason>` and identify the affected columns by their
+names before the migration. Use one `-- changes-data: table.column` line
+per column, or `-- changes-data: table.*` for a whole table or its rows.
+Keep the owner’s matching decision with the migration as shown below.
+
+### Remove the feature while keeping its table
+
+Add the replacement feature and any new storage while keeping the notes
+working. Once the replacement works, remove the notes code, tests and
+`circuit.records` entry. Leave the table in place so the previous release
+can still open its notes after a rollback. Its tests also need the table
+when they run against the new migrations.
 
 1. In `internal/web/server.go`, delete the two `/notes` routes, and make sure
    another route still uses `access.Role("user")`, as `AGENTS.md` requires.
@@ -200,26 +211,54 @@ replacement works. Then remove the starter feature in one change.
    `internal/web/plans_test.go`, which `TestQueryPlans` reads its plans on.
    The template's own tests of the notes in `perf/plantest/` and
    `perf/perftest/` skip, saying why, once `backbar.yaml` declares no notes.
-5. Add a migration, such as `internal/store/migrations/0002_drop_notes.sql`,
-   whose first line is
-   `-- destroys-data: the starter's demo notes, which this app never used`
-   and whose one statement is `DROP TABLE notes;`. Then add this line to the Decisions section of `design-docs/_index.md`:
-   `destroys-data: 0002_drop_notes.sql: the starter's demo notes, which this app never used`.
-   `TestMigrationsKeepData` fails a migration that loses rows unless both
-   lines are there. Never edit or delete `0001_init.sql`: once it has run
-   anywhere, the app refuses to start on a changed migration, and CI fails
-   on one. If the app has already been deployed with the notes in use, the
-   notes hold real records: treat the change as any other migration that
-   destroys data, as `AGENTS.md` says.
-6. Replace the made-up notes in `internal/web/templates/elements.html`,
+5. Replace the made-up notes in `internal/web/templates/elements.html`,
    which `make run` serves at `/elements`, with examples in the app's own
    words, so that the elements are shown as the app will use them.
-7. Run `make generate`, commit what it changed, and run `make ci`.
 
 `e2e/browser_check.py` skips its notes steps once `/notes` answers 404. Add
 the app's own pages to its `PAGES` list. An app started before
 `scripts/init.sh` removed `template-docs/` may delete that folder, which
 describes the template rather than the app.
+
+### Retire the unused table if needed
+
+Wait until the version you would roll back to includes the feature removal
+and its tests no longer use the table. Agree with the owner on what will
+happen to any remaining notes. Use the next available migration number, for
+example `internal/store/migrations/0003_drop_notes.sql` if `0002` added the
+replacement storage. If only discarded demo notes remain, the migration
+could look like this.
+
+```sql
+-- destroys-data: only discarded demo records remain in the retired notes table
+-- changes-data: notes.*
+DROP TABLE notes;
+```
+
+Add `provisional: HARD: destroys-data: 0003_drop_notes.sql: only discarded demo records remain in the retired notes table`
+to the Decisions section of `design-docs/_index.md`. Use the actual file name
+and match the migration's reason. Keep the entry after the owner confirms it
+by removing the provisional marker. Keep `0001_init.sql` and every other
+historical migration intact.
+
+### Check each change against the previous version
+
+Before editing, record the previous version's commit in this repository.
+For the first change in a newly set up app, commit setup and use
+`BASE=$(git rev-parse HEAD)` before editing. For an installed app, ask the
+operator which commit is running and set `BASE` to that commit.
+
+After each change, run `make generate`. Check the resulting files and run
+the following command from the app root in the same shell.
+
+```sh
+go run github.com/backbar-dev/circuit/cmd/kitcompat -base "$BASE" .
+```
+
+It checks migration history and runs the previous version's tests against
+new migrations. Commit the generated files and run `make ci`. Resolve any
+failure before publishing either stage. Changing the legacy deployment label
+cannot turn a failed check into a pass.
 
 ## Records that belong to one person
 

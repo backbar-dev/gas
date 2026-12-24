@@ -15,10 +15,8 @@ services:
     image: ghcr.io/OWNER/REPO:main
     restart: unless-stopped
     labels:
-      # A promise that the previous release still works on the data this
-      # release's migrations leave, so the server may roll a failed deploy
-      # back to it. CI checks it with kitcompat. A release that cannot keep
-      # it declares incompatible until the next one.
+      # The legacy shell deployer reads this label. Circuit checks the
+      # previous release against new migrations regardless of this value.
       vps-scaffold.deploy.migration: compatible
     # CIS Docker section 5 hardening. The audit and CI check every line.
     user: "65532:65532"

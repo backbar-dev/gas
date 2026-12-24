@@ -3,23 +3,12 @@ package store
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/backbar-dev/circuit/gateway"
 	"github.com/backbar-dev/circuit/ownership"
 )
-
-func open(t *testing.T) *Store {
-	t.Helper()
-	s, err := Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { s.Close() })
-	return s
-}
 
 func TestNotes(t *testing.T) {
 	ctx := gateway.WithIdentity(context.Background(), gateway.Identity{Email: "staff@example.org", Roles: []string{"user"}})
