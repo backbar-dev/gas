@@ -48,11 +48,12 @@ The owner pins the new image digest in `backbar-decisions.yaml` and runs
 the same checks and rendering steps. The server checks the generated
 files against the declaration and the decisions.
 
-The app's shared parts come from the app kit, pinned to a version in the
-app's `go.mod` and CI workflow. The update bot proposes each new kit version
-to the app's repository. A patch release merges on its own once CI passes,
-and a minor or major release, or a change to the CI workflow, waits for the
-maker to merge it. Files copied from the template when the app was created,
+The app selects its Circuit version in `go.mod`. The CI and mutation
+workflows each pin a Circuit commit. The update bot proposes changes
+to all three. Only patch releases of the Go module merge automatically
+after CI passes. The maker reviews and merges the others.
+
+Files copied from the template when the app was created,
 such as `AGENTS.md`, the docs and the starter code, are never updated.
 
 ## An app with sensitive information

@@ -42,14 +42,19 @@ and Python with Playwright only to run the browser check.
 
 ## Keeping the app up to date
 
-Renovate proposes each new version of `Circuit` as a pull request. Patch
-releases merge on their own once CI passes; minor and major releases, and the
-CI workflow, wait for you to merge them. If such a pull request fails because
-a generated file changed, run `make generate`, commit, and push to its
-branch. If the repository is under your own account rather than the
-organisation that holds the server's apps, install the Renovate GitHub app
-(github.com/apps/renovate) on it; otherwise ask the platform owner to add it
-to the update bot.
+Updating Circuit in `go.mod` changes the library the app uses. To run the
+GitHub checks from the same release, set the Circuit `uses:` lines in
+`.github/workflows/ci.yml` and `.github/workflows/mutation.yml` to that
+release’s full commit SHA.
+
+Renovate proposes updates and can merge Go module patches once CI passes.
+Review and merge minor and major releases and changes to either workflow.
+If CI reports a generated file has changed, run `make generate` on the
+update branch, commit the changes and push them.
+
+For a repository under your own account, install the [Renovate GitHub
+app](https://github.com/apps/renovate). For a repository in the server
+organisation, ask the platform owner to add it to the update bot.
 
 ## Commands
 
