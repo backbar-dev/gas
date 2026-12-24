@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
@@ -14,6 +16,8 @@ import (
 	"time"
 
 	"github.com/backbar-dev/circuit/sqlitex"
+
+	"github.com/backbar-dev/gas/internal/store"
 )
 
 // During a blue/green deploy the old and the new container run for a while
@@ -54,6 +58,31 @@ func TestTwoInstancesShareOneDataDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
+
+	// Compare the whole app after startup with the image definition.
+	// A handler that creates its own table after Prepare would go unseen.
+	report := exec.Command(bin, "-data-definition")
+	report.Env = []string{"TMPDIR=" + dir} // image builds have no app settings
+	out, err := report.CombinedOutput()
+	if err != nil {
+		t.Fatalf("-data-definition: %v\n%s", err, out)
+	}
+	var expected sqlitex.Definition
+	if err := json.Unmarshal(out, &expected); err != nil {
+		t.Fatal(err)
+	}
+	actual, err := sqlitex.Describe(t.Context(), db, store.Migrations(), expected.Allowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	started, err := actual.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(started, out) {
+		t.Fatalf("database after startup differs from -data-definition. Create all tables in Prepare.\nstarted: %s\ndeclared: %s", started, out)
+	}
+
 	holder := ""
 	deadline := time.Now().Add(10 * time.Second)
 	for {

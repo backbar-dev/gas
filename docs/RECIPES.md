@@ -186,6 +186,13 @@ Keep database initialisation in `Prepare` and put work that affects anyone
 outside the app in `OnActive`. This lets a private start check the migrated
 database without running jobs or sending mail.
 
+When the format or meaning of stored values changes without a schema
+change, add a new numbered migration. If no SQL needs to run, the file
+can contain just a comment such as `-- New timestamps include milliseconds`.
+Its digest changes the image's data label. Check in `TestReleaseData` that
+each release reads the other's timestamps correctly. A changed label
+alone cannot make the earlier release understand a new format.
+
 For a migration that intentionally removes data or rewrites stored values,
 add one `-- changes-data: table.column` line per affected column. Use the
 table and column names from before the migration, for example
@@ -2924,15 +2931,27 @@ Add `GITHUB_WEBHOOK_SECRET=CHANGE_ME` to
 same path and methods, `check: app` and a reason (`why`) under
 `grants.webhooks` in the copy's `backbar-decisions.yaml`.
 
-The handler needs the database and the secret, which do not exist while
-`make generate` lists the routes, so build it in `New` and register whatever
-was built. In `internal/web/hooks.go`:
+Record deliveries in the same database as the rest of the app. Add
+`Replay *webhook.SQLiteReplay` to `Store` in `internal/store/store.go`.
+In `internal/store/prepare.go`, add this block to `Prepare` just before
+`return snapLease, queue, nil`.
+
+```go
+	s.Replay, err = s.WebhookReplay(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+```
+
+Prepare the replay store even when the setting is absent. This includes
+`kit_webhook_deliveries` in `-data-definition` when building the image
+without a secret. Pass the prepared store to the handler in
+`internal/web/hooks.go`.
 
 ```go
 package web
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -2941,17 +2960,13 @@ import (
 )
 
 // newGitHubHook leaves the endpoint closed until its setting is present.
-func (s *Server) newGitHubHook(ctx context.Context) (*webhook.Endpoint, error) {
+func (s *Server) newGitHubHook(replay *webhook.SQLiteReplay) (*webhook.Endpoint, error) {
 	secret := os.Getenv("GITHUB_WEBHOOK_SECRET")
 	if secret == "" {
 		return nil, nil
 	}
 	if len(secret) < webhook.MinSecretBytes {
 		return nil, errors.New("GITHUB_WEBHOOK_SECRET must be at least 32 characters")
-	}
-	replay, err := s.store.WebhookReplay(ctx)
-	if err != nil {
-		return nil, err
 	}
 	return webhook.Handler(webhook.NewGitHub([]byte(secret)), replay, webhook.Options{Log: s.log},
 		func(w http.ResponseWriter, r *http.Request, body []byte) {
@@ -2962,14 +2977,13 @@ func (s *Server) newGitHubHook(ctx context.Context) (*webhook.Endpoint, error) {
 
 ```
 
-In `internal/web/server.go`, import `context` and
-`github.com/backbar-dev/circuit/webhook`. Add a field
-`github *webhook.Endpoint` to `Server`. Build the endpoint at the end of
-`New`, before `return s, nil`.
+In `internal/web/server.go`, import `github.com/backbar-dev/circuit/webhook`.
+Add `github *webhook.Endpoint` to `Server`. Build the endpoint at the end
+of `New`, before `return s, nil`.
 
 ```go
-	if d.Store != nil {
-		if s.github, err = s.newGitHubHook(context.Background()); err != nil {
+	if d.Store != nil && d.Store.Replay != nil {
+		if s.github, err = s.newGitHubHook(d.Store.Replay); err != nil {
 			return nil, err
 		}
 	}

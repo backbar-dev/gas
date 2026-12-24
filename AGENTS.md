@@ -233,6 +233,10 @@ address, and never for the organisation's network or a card, which name nobody.
   Never edit a migration that has been merged. The app refuses to start if
   one has changed. To remove the starter's notes, follow "Removing the
   starter's notes" in `docs/RECIPES.md`.
+- When the format or meaning of stored values changes without a schema
+  change, add a new numbered migration. A SQL comment describing the
+  change is enough if no SQL needs to run. The migration changes the
+  image's data label. Test that both releases can read each other's values.
 - `TestMigrationsKeepData` runs each migration against a database that
   already holds rows and checks for structural loss. Use representative
   records and exact expected values to check what a rewrite does to their
