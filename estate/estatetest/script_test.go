@@ -399,7 +399,9 @@ func TestInterruptCleansUp(t *testing.T) {
 			e := newEnv(t, true)
 			cmd := exec.Command(filepath.Join(e.dir, "scripts/estate.sh"))
 			cmd.Dir = e.dir
-			cmd.Env = e.environ("FAKE_HANG="+hang, "SECRET_TOKEN=canary-env-secret", "REMOTE_EMAIL=canary-person@example.invalid")
+			// A forced exit can skip the script's trap. Let test cleanup remove
+			// its work directory so the sampler can stop on its own.
+			cmd.Env = e.environ("TMPDIR="+t.TempDir(), "FAKE_HANG="+hang, "SECRET_TOKEN=canary-env-secret", "REMOTE_EMAIL=canary-person@example.invalid")
 			cmd.WaitDelay = 3 * time.Second
 			var out bytes.Buffer
 			cmd.Stdout, cmd.Stderr = &out, &out
@@ -425,7 +427,11 @@ func TestInterruptCleansUp(t *testing.T) {
 				if time.Now().After(deadline) {
 					t.Fatalf("the run never reached the %s step with the fake docker\n%s", hang, e.dockerLog())
 				}
-				time.Sleep(200 * time.Millisecond)
+				select {
+				case <-done:
+					t.Fatalf("the script exited before reaching %s: %v\n%s", hang, waitErr, tail(out.String()))
+				case <-time.After(200 * time.Millisecond):
+				}
 			}
 			must(t, cmd.Process.Signal(syscall.SIGTERM))
 			select {
