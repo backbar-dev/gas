@@ -851,10 +851,6 @@ a.week-item:hover, a.week-item:focus-visible { outline: 2px solid var(--brand-hi
 
 /* Moving around a page (js/ux.js). Movement is transform and opacity only,
    between 150 and 200 ms, and none at all under reduced motion below. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
-}
 .masthead {
   position: sticky;
   top: 0;
@@ -924,6 +920,5 @@ h2:hover > .copy-link, h3:hover > .copy-link, .copy-link:focus-visible { opacity
     transition: none !important;
     animation: none !important;
   }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   .sticker:hover { transform: rotate(8deg); }
 }

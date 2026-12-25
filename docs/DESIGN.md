@@ -36,7 +36,7 @@ They apply only when the app selects one of these packs.
   without script (`popover`), plain rows on a layer or ruled rows by the
   pack's material, real corners and no pills, states marked by shape in an
   operator pack, the edge strip (`.outside`) for a row that is outside
-  normal, and the pack's durations for view transitions. The bar is plain,
+  normal, and the pack's timing for new rows. The bar is plain,
   in the pack's material, unless the pack sets `masthead: band`; then the
   bar keeps the pack's header band, its motif and the line beneath, as the
   organisation's sites draw them.
@@ -296,10 +296,10 @@ static sites:
   scrolls.
 - The `/` key puts the cursor in the page's search box, if the page has an
   `input type="search"`.
-- Moving between pages cross-fades where the browser supports it.
 
-Movement is opacity and position only, between 150 and 200 ms, and none at
-all for people who ask their device for reduced motion.
+Keep page changes immediate. A full-page fade can catch the first tap on
+a field even after it appears. Give feedback where something changed,
+such as a new row in a list. Respect the device's reduced-motion setting.
 
 ## Phones
 

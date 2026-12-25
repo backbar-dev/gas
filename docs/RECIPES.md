@@ -51,6 +51,10 @@ guard. Add the page to `PAGES` in `e2e/browser_check.py`, and add a test in
 `internal/web/web_test.go` that requests it as someone who should be admitted
 and as someone who should not.
 
+Open the page from a link and use the first control as soon as it appears.
+For a text field, check that the first tap places the cursor and the first
+letter appears. Try this with scripts on and off.
+
 ## A page for one role
 
 Declare the role under `roles` in `backbar.yaml`, with the label the sign-in
