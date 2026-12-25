@@ -851,8 +851,10 @@ a.week-item:hover, a.week-item:focus-visible { outline: 2px solid var(--brand-hi
 
 /* Moving around a page (js/ux.js). Movement is transform and opacity only,
    between 150 and 200 ms, and none at all under reduced motion below. */
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+}
 .masthead {
   position: sticky;
   top: 0;
