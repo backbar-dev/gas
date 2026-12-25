@@ -393,8 +393,9 @@ signed-in pages answer 502 there. If the change affects what the app does, who u
 it or what it holds, update `design-docs/`.
 
 If the CLI offers `backbar lint`, use it to check `backbar.yaml` offline.
-For handover, follow [the deployment guide](docs/DEPLOYING.md). The
-operator checks the image and the decisions for each copy separately.
+For Backbar, follow [the deployment guide](docs/DEPLOYING.md). The operator
+checks the image and the decisions for each copy separately. On a separate
+Docker host, follow [the standalone guide](docs/STANDALONE.md#setting-it-up).
 
 ## Files you must not edit
 

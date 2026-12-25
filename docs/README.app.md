@@ -2,11 +2,10 @@
 
 Replace this paragraph with one sentence on what the app helps people do.
 
-The app was started from
-[Gas](https://github.com/backbar-dev/gas) and runs on
-Backbar behind its sign-in service. The shared parts come
-from [Circuit](https://github.com/backbar-dev/circuit), which Renovate
-keeps up to date.
+This app started from [Gas](https://github.com/backbar-dev/gas). You can
+run it on Backbar or on a [separate Docker host](#portability). Renovate
+keeps the shared parts from [Circuit](https://github.com/backbar-dev/circuit)
+up to date.
 
 ## Working on the app
 
@@ -83,9 +82,13 @@ want to keep. Use the new module path in imports and review any changes to
 approver and deployment files. Leave trial data behind. Run `make generate`
 and `make ci`, then repeat the task you tried locally.
 
-When checks pass on `main`, CI publishes the image. Follow
-`docs/DEPLOYING.md` to give the platform owner the
-reviewed declaration and the image digest.
+When checks pass on `main`, CI publishes the image.
+
+- **On Backbar**, [give the platform owner](docs/DEPLOYING.md) the reviewed
+  declaration and the image digest.
+- **On your own Linux host with Docker**, [set up the app](docs/STANDALONE.md#setting-it-up)
+  with `deploy/standalone/` and `deploy/apps/starterapp/` from the repository
+  that published the image. Pin that image by its digest.
 
 ## Portability
 
@@ -94,7 +97,7 @@ any Linux host with Docker, behind Caddy and Authelia. The app generates
 the standalone routes. On Backbar, Machine generates the routes for each
 copy from the app's declaration and the server owner's decisions.
 
-`docs/STANDALONE.md` sets out the steps, what the platform no longer does
-for you, where the trust boundary lies, and how to bring the data across.
+[Running the app without the platform](docs/STANDALONE.md) explains how
+to set it up, what you take responsibility for and how to move your data.
 `make standalone` checks the profile on your computer, and `make ci` runs
 the same check.

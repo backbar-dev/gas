@@ -3,7 +3,7 @@
 Backbar lets small organisations run small, secure and inexpensive apps
 built largely with AI help.
 [How it fits together](https://github.com/backbar-dev/machine/blob/main/design-docs/how-it-fits-together.md) describes the whole platform. An app made from Gas
-belongs to the Backbar instance that runs it.
+can run on Backbar or on a [separate Docker host](#portability).
 
 Gas is a starting point for a small web app on Backbar: Go, htmx
 and Alpine, SQLite, sign-in through the platform's gateway, design docs, and
@@ -42,8 +42,8 @@ the browser check.
    asks for the app's name, title, data class and time zone, your organisation
    and contact email, and who approves changes. It renames the app and runs
    the tests. Commit the result. Check setup as described below before
-   pushing. CI runs on every push. Agree on
-   the app's web address with the platform owner [when you deploy it](docs/DEPLOYING.md).
+   pushing. CI runs on every push. If you use Backbar, agree on the app's web
+   address with the platform owner [when you deploy it](docs/DEPLOYING.md).
 
    For a local trial without a GitHub account, start from a fresh copy.
    `--offline` skips GitHub setup. The clone still needs a connection, and
@@ -80,7 +80,11 @@ the browser check.
    job.
 5. Before each push, run `make generate` and commit what changed, then run
    `make ci`, which runs everything CI runs.
-6. When the app is ready to go on the server, follow `docs/DEPLOYING.md`.
+6. For a local trial, [move your changes into your own repository](docs/README.app.md#deploying)
+   before deploying. Once CI has published the image, choose a host. On Backbar,
+   [hand the app to the platform owner](docs/DEPLOYING.md). On your own
+   [Linux host with Docker](docs/STANDALONE.md#setting-it-up), use the
+   deployment files from the repository that published the image.
 
 ## What you get
 
@@ -160,8 +164,8 @@ An app made from the template does not need the platform to run.
 Authelia. The app generates the standalone routes. On Backbar, Machine
 generates the routes for each copy from the app's declaration and the
 server owner's decisions.
-`docs/STANDALONE.md` sets out the steps, what the platform no longer does for
-you, where the trust boundary lies, and how to bring the data across. The
+[Running the app without the platform](docs/STANDALONE.md) explains how
+to set it up, what you take responsibility for and how to move your data. The
 template's CI checks the profile on every change, and `make standalone` checks
 it on your computer.
 
