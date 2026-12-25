@@ -7,6 +7,9 @@ package perftest
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -396,6 +399,22 @@ func TestAppDoesNotStart(t *testing.T) {
 	r.expect(res, "inconclusive")
 	if strings.Contains(r.k6Log(), " run ") {
 		t.Errorf("k6 ran against an app that never started")
+	}
+}
+
+// A different app might already be answering health checks on PERF_PORT.
+func TestPerfPortInUse(t *testing.T) {
+	t.Parallel()
+	r := newRepo(t)
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer other.Close()
+
+	res := r.run(fmt.Sprintf("PERF_PORT=%d", other.Listener.Addr().(*net.TCPAddr).Port))
+	r.expect(res, "inconclusive")
+	if strings.Contains(r.k6Log(), " run ") {
+		t.Errorf("k6 ran against another app on the same port")
 	}
 }
 
