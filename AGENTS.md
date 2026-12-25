@@ -12,9 +12,14 @@ checks if the CLI is missing or `result.repo.kind` differs from `app`.
 For a recognised app, run `backbar guide app`. Use `backbar guide gas` when
 maintaining the template. If `backbar init --help` lists `--plan`, preview
 the setup command on a fresh copy with `backbar init --plan`. After setup,
-run `backbar context --json` again. If it reports `unknown` or lists no
-local commands, run `make doctor`, then `make run` from the app root.
-Run `make test` in a second terminal. Otherwise use `result.local_commands`.
+run `backbar context --json` again. Use `result.local_commands` if the CLI
+recognises the app and lists commands. Otherwise follow the README.
+
+For a local preview, run `make run` from the app root and open
+`http://127.0.0.1:8080/`. Run `make test` in a second terminal. If
+`make doctor` reports only that Docker is missing or stopped, you can
+still run both commands. You need Docker to build the image and run
+`make ci` in full.
 
 Read `docs/CONVENTIONS.md` before adding a feature, `docs/PERFORMANCE.md`
 before adding a list, a query or background work, and `docs/COPY.md` before
