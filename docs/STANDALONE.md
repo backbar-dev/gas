@@ -200,20 +200,24 @@ addresses. Restart Authelia as above and resume edits on the new host only.
 
 ### Backing up
 
-Copy the snapshot off the host every night, for example from cron:
+Each night, copy the app's hourly snapshot to a private backup folder.
+For example, if you have prepared `/backup` on the host, run this in a shell.
 
 ```sh
 cd /path/to/deploy/standalone && docker compose cp starterapp:/data/snapshot/app.db "/backup/app-$(date +%F).db"
 ```
 
-Then copy the backup folder to storage away from the host. Back up Authelia's
-database, `/var/lib/authelia/db.sqlite3` on the `authelia_data` volume, in
-the same way: it holds each person's authenticator, and without it everyone
-adds their authenticator again. Keep `.env`, `authelia.env`, `app.env` and
-`users.yml` in the password manager.
+Authelia stores the authenticators in a **live database** at
+`/var/lib/authelia/db.sqlite3` on the `authelia_data` volume. Copying
+that file alone can miss a saved change. Use a tool with access to the
+mounted volume and [SQLite’s online backup](https://www.sqlite.org/backup.html),
+such as `.backup` in the `sqlite3` shell. Write a new file in the private
+backup folder outside that volume. Check that the backup succeeded.
 
-The snapshot is an ordinary SQLite file, which any SQLite tool opens, and
-`sqlite3 app.db .dump` writes it out as SQL.
+Store both backups securely away from the host. Keep `.env`, `app.env`,
+`authelia/users.yml` and `authelia.env` in the password manager. To recover
+the authenticators, you need the storage encryption key from the
+`authelia.env` that goes with that database.
 
 ## Using oauth2-proxy instead of Authelia
 
