@@ -236,6 +236,12 @@ GO
 go run "$preview/check.go" "$preview/backbar.yaml"
 
 # Files that belong to the template, not to an app.
+# Drop only the shipped file. An author may already have written their own.
+# Refresh this ID with git hash-object capabilities.yaml when it changes.
+if [[ -f capabilities.yaml && ! -L capabilities.yaml &&
+      "$(git hash-object capabilities.yaml)" == 5118e2507de7f72baee48996127d95acf41ab838 ]]; then
+  rm -- capabilities.yaml
+fi
 # testdata/ holds the template's own checks.
 # A copy without testdata/, such as run-unsafe.sh's, has nothing to remove.
 if [[ -d testdata ]]; then
@@ -251,6 +257,7 @@ files=()
 while IFS= read -r -d '' f; do files+=("$f"); done < <(
   find . -type f \
     -not -path './.git/*' -not -path './internal/web/static/js/vendor/*' \
+    -not -path './capabilities.yaml' \
     -not -name '*.png' -not -name '*.woff2' -not -name 'init.sh' -not -path './backbar.yaml' -print0)
 
 # The script renames the module path wherever code names it, but a web

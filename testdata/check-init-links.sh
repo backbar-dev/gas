@@ -98,7 +98,10 @@ init_operator() {
     || { tail -40 "$work/operator.log" >&2; fail "operator setup failed"; }
 }
 copy "$work/operator"
+printf 'schema: 1\ncomponent: Rota\n# starterapp\n' >"$work/author.yaml"
+cp "$work/author.yaml" "$work/operator/capabilities.yaml"
 init_operator "$work/operator"
+cmp "$work/author.yaml" "$work/operator/capabilities.yaml" || fail "setup changed the app's own feature register"
 grep -Fxq '  "on":' "$work/operator/deploy/apps/on/docker-compose.yml" || fail "the server service lost its name"
 grep -Fxq 'name: "on"' "$work/operator/deploy/standalone/docker-compose.yml" || fail "the standalone project lost its name"
 grep -Fxq 'pack helm' "$work/operator/brand/pack/SOURCE" || fail "the operator pack was not installed"
@@ -140,6 +143,7 @@ for example in deploy/apps/rota/.env.example deploy/standalone/app.env.example; 
   grep -Fxq 'TIME_ZONE=Australia/Melbourne' "$example" || fail "incorrect time zone in $example"
 done
 grep -q '^  name: ""$' brand/brand.yaml || fail "init.sh with --yes named a pack; a new app keeps its own palette unless its author chooses a pack"
+[[ ! -e capabilities.yaml ]] || fail "setup left Gas features in the app's register"
 [[ ! -e internal/web/v1_golden_test.go && ! -e brand/v1_golden_test.go ]] || fail "init.sh left the template's version 1 golden tests in the app"
 others="$(find testdata -mindepth 1 2>/dev/null || true)"
 [[ -z "$others" ]] || fail "init.sh left the template's own checks in testdata/:
