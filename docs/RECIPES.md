@@ -399,6 +399,7 @@ package store
 import (
 	"context"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/backbar-dev/circuit/ownership"
 )
@@ -444,6 +445,9 @@ func (s *Store) AddDraft(ctx context.Context, g ownership.Grant, body string) (i
 	if body = strings.TrimSpace(body); body == "" {
 		return 0, ErrDraftEmpty
 	}
+	if utf8.RuneCountInString(body) > 2000 {
+		return 0, Sentence("The draft has not been saved. Shorten it to 2,000 characters or fewer.")
+	}
 	res, err := s.db.ExecContext(ctx, `INSERT INTO drafts(owner_email, body, created_at) VALUES (?, ?, ?)`, owner, body, s.now())
 	if err != nil {
 		return 0, err
@@ -484,23 +488,36 @@ does not exist and one that belongs to someone else with the same 404 page:
 package web
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/backbar-dev/circuit/ownership"
+
+	"github.com/backbar-dev/gas/internal/store"
 )
 
+type draftsView struct {
+	Drafts []store.Draft
+	Body   string
+	Error  string
+}
+
 func (s *Server) drafts(w http.ResponseWriter, r *http.Request) {
+	s.renderDrafts(w, r, http.StatusOK, draftsView{})
+}
+
+func (s *Server) renderDrafts(w http.ResponseWriter, r *http.Request, status int, v draftsView) {
 	scope, err := s.own.Visible(r.Context(), "drafts")
 	if err != nil {
 		s.refuse(w, r, err)
 		return
 	}
-	list, err := s.store.Drafts(r.Context(), scope)
+	v.Drafts, err = s.store.Drafts(r.Context(), scope)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "drafts.html", "Your drafts", list)
+	s.render(w, r, status, "drafts.html", "Your drafts", v)
 }
 
 func (s *Server) addDraft(w http.ResponseWriter, r *http.Request) {
@@ -509,8 +526,16 @@ func (s *Server) addDraft(w http.ResponseWriter, r *http.Request) {
 		s.refuse(w, r, err)
 		return
 	}
-	if _, err := s.store.AddDraft(r.Context(), grant, r.FormValue("body")); err != nil {
-		s.fail(w, r, err)
+	body := r.FormValue("body")
+	if _, err := s.store.AddDraft(r.Context(), grant, body); err != nil {
+		var problem store.Sentence
+		if !errors.As(err, &problem) {
+			s.fail(w, r, err)
+			return
+		}
+		s.renderDrafts(w, r, http.StatusUnprocessableEntity, draftsView{
+			Body: body, Error: problem.Error(),
+		})
 		return
 	}
 	http.Redirect(w, r, "/drafts", http.StatusSeeOther)
@@ -538,11 +563,14 @@ func (s *Server) deleteDraft(w http.ResponseWriter, r *http.Request) {
 <h1>Your drafts</h1>
 <form class="panel" method="post" action="/drafts">
   <label class="panel-title" for="draft-body">New draft</label>
-  <textarea id="draft-body" name="body" rows="3" required></textarea>
+  {{with .Data.Error}}<p id="draft-body-error" class="field-error" role="alert">{{.}}</p>{{end}}
+  <textarea id="draft-body" name="body" rows="3" required
+      {{if .Data.Error}}aria-invalid="true" aria-describedby="draft-body-error"{{end}}>
+{{.Data.Body}}</textarea>
   <div class="actions"><button type="submit" class="button button--primary">Save the draft</button></div>
 </form>
 <ol class="notes">
-  {{range .Data}}
+  {{range .Data.Drafts}}
   <li><div><p class="note-body">{{.Body}}</p>
     <form method="post" action="/drafts/{{.ID}}/delete"><button type="submit" class="button">Delete the draft</button></form></div></li>
   {{end}}
