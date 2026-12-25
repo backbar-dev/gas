@@ -200,58 +200,295 @@ addresses. Restart Authelia as above and resume edits on the new host only.
 
 ### Backing up
 
-Prepare a fresh backup folder each night, readable only by its owner
-(mode `0700`). Keep it outside the repository and the live volumes.
-For example, with that folder at `/backup` on the host, copy the app's
-hourly snapshot from `deploy/standalone/`.
+The app makes an hourly snapshot. Authelia keeps the secrets for second
+factors in a live database on the `authelia_data` volume. Copying that
+file while it is open can miss a change. Use [SQLite’s online backup](https://www.sqlite.org/backup.html).
+
+Run these commands on the Linux host from `deploy/standalone/`, in a
+private root shell with access to the same Docker Engine and Compose
+project. Use a separate shell. The commands use `set -eu`, so an
+error can close it. Stop there. Before resuming, return to this directory
+and check the printed folder name. A new shell has forgotten the old
+shell’s variables. Prepare an encrypted disk with a private
+`/backup` folder outside the repository. Build the helper once. The
+[Alpine package](https://pkgs.alpinelinux.org/package/v3.22/main/x86_64/sqlite)
+supplies `sqlite3`. The Authelia image has no `sqlite3`.
 
 ```sh
-docker compose cp starterapp:/data/snapshot/app.db /backup/app.db
+docker build -t local/signin-backup - <<'EOF'
+FROM alpine:3.22.2@sha256:4b7ce07002c69e8f3d704a9c5d6fd3053be500b7f1c69fc0d80990c2ad8dd412
+RUN apk add --no-cache sqlite
+EOF
 ```
 
-Authelia keeps second-factor secrets in a live SQLite database,
-`/var/lib/authelia/db.sqlite3` on the `authelia_data` volume. A file
-copy can miss a saved change. Use [SQLite’s online backup](https://www.sqlite.org/backup.html)
-instead. Use a trusted backup environment with the SQLite command-line
-tools installed, the volume mounted at `/var/lib/authelia` and the same
-private folder at `/backup`. The Authelia image need not contain `sqlite3`.
+Each night make a new folder. Keep the earlier copies. The helper mounts
+the sign-in volume read-only and runs as root without networking.
+Set the journal mode on the new copy so it can open on its own.
+For the default project the volume is `starterapp_authelia_data`. Look
+it up on the running container so a different project name works too.
 
 ```sh
+set -eu
 umask 077
-sqlite3 -readonly /var/lib/authelia/db.sqlite3 '.backup /backup/authelia.db'
+dest=$(mktemp -d "/backup/$(date -u +%Y%m%d)-XXXXXXXX")
+echo "$dest"
+docker compose cp starterapp:/data/snapshot/app.db "$dest/app.db"
+test -s "$dest/app.db"
+volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/authelia"}}{{.Name}}{{end}}{{end}}' "$(docker compose ps -q authelia)")
+test -n "$volume"
+docker run --rm --pull=never --network none --user 0:0 --cap-drop ALL --cap-add DAC_OVERRIDE \
+  --mount "type=volume,src=$volume,dst=/source,readonly" \
+  --mount "type=bind,src=$dest,dst=/out" local/signin-backup sh -ec '
+    umask 077
+    test -s /source/db.sqlite3
+    sqlite3 -readonly /source/db.sqlite3 ".backup /out/authelia.db"
+    test "$(sqlite3 /out/authelia.db "PRAGMA journal_mode=DELETE")" = delete
+    test "$(sqlite3 -readonly /out/authelia.db "PRAGMA integrity_check")" = ok
+    test "$(sqlite3 -readonly /out/authelia.db "SELECT count(*) FROM sqlite_schema")" -gt 0
+  '
+chmod 600 "$dest/app.db" "$dest/authelia.db"
 ```
 
-If either command fails, stop and keep the previous backup. Encrypt both
-copies before sending them off the host. Keep `.env`, `app.env`,
-`authelia/users.yml` and `authelia.env` separately in the password manager.
-You need the `AUTHELIA_STORAGE_ENCRYPTION_KEY` from the matching
-`authelia.env` to recover the authenticators.
+A dated folder counts as a backup only if the whole block finished
+without error. Keep it at mode `0700`. Encrypt both copies before
+sending them off the host. Verify that you can decrypt both files.
+Keep the encrypted backup outside the dated folder. Then remove these
+plaintext copies. If `rmdir` reports other files, inspect them first.
+
+```sh
+set -eu
+rm -- "${dest:?}/app.db" "$dest/authelia.db"
+rmdir -- "$dest"
+```
+
+Keep `.env`, `app.env`, `authelia/users.yml` and `authelia.env`
+separately in your password manager. Without the matching
+`AUTHELIA_STORAGE_ENCRYPTION_KEY` you cannot recover the authenticators.
 
 ### Restoring sign-in
 
-1. Close the app and the sign-in address to everyone except the operator.
-   Keep them closed through the checks. From `deploy/standalone/` run
-   `docker compose stop authelia` and confirm it has stopped. Check that
-   the decrypted backup opens and that you have the matching storage key
-   before replacing anything.
-2. Preserve the current database and any journal files together in a
-   separate protected folder. With Authelia still stopped, clear the old
-   `db.sqlite3-wal`, `db.sqlite3-shm` and `db.sqlite3-journal` files from
-   `authelia_data`. Restore the decrypted online backup as `db.sqlite3`
-   there, owned by `65530:65530` with mode `0600`. If any step fails,
-   leave Authelia stopped.
-3. Set the matching storage key in `authelia.env`. Use the current
-   `authelia/users.yml` for people, passwords and groups. An older copy
-   can bring back a removed person or role. Reapply any removals before
-   starting the service.
-4. Run `docker compose up -d --no-deps --force-recreate authelia`.
-   The database can bring back a second factor removed since the backup.
-   Revoke it again before allowing anyone else in. If you cannot account
-   for the changes since the backup, keep the site closed.
-5. In a fresh browser session, sign in with an existing second factor
-   and check access to the app. Check that revoked access stays revoked
-   before reopening. Rehearse this on an isolated copy with a fictional
-   account and the same factor before relying on the backup.
+Rehearse on an isolated copy with a fictional person and an enrolled
+authenticator. These steps restore sign-in on an existing installation.
+Keep the app and sign-in closed on any error. Run the commands in the
+same directory and kind of shell as for the backup. Work through one
+block at a time. A shell that exits on error loses `work` and `set -eu`.
+
+**Close both addresses.** Stop Caddy to end existing connections, then
+stop Authelia. Confirm both show as stopped.
+
+```sh
+set -eu
+docker compose stop caddy
+docker compose stop authelia
+docker compose ps -a
+```
+
+On a directly reachable host, save the rules in your hosting provider’s
+firewall. For example, in [Hetzner Cloud](https://docs.hetzner.com/cloud/firewalls/faq/),
+check all the firewalls attached to this server.
+Keep SSH access. Temporarily replace every rule allowing web traffic
+with just TCP 443 from the operator’s dedicated public address (one IPv4
+`/32` or IPv6 `/128`). Block all other sources on TCP 80 and 443 and UDP
+443 for both IP versions. If the address is shared, a proxy is in front
+or another route into the host exists, leave Caddy stopped.
+
+**Check the copy.** Use the storage key from the `authelia.env` that
+matches the backup. Keep the current `authelia/users.yml`.
+An old one can restore removed people, passwords and roles.
+
+```sh
+set -eu
+umask 077
+work=$(mktemp -d /backup/restore-XXXXXXXX)
+echo "$work"
+```
+
+Decrypt the chosen sign-in backup as `$work/authelia.db`. Check it and
+stage it beside the stopped database. If an earlier attempt left
+`incoming` or `before-restore` on the volume, stop and inspect it.
+
+```sh
+set -eu
+test -s "${work:?}/authelia.db"
+chmod 600 "$work/authelia.db"
+docker run --rm --pull=never --network none --user 0:0 --cap-drop ALL \
+  --mount "type=bind,src=$work,dst=/in,readonly" local/signin-backup sh -ec '
+    test "$(sqlite3 -readonly /in/authelia.db "PRAGMA integrity_check")" = ok
+    test "$(sqlite3 -readonly /in/authelia.db "SELECT count(*) FROM sqlite_schema")" -gt 0
+  '
+docker compose run --rm --no-deps --entrypoint sh -v "$work:/in:ro" volume-init -ec '
+  cd /authelia
+  umask 077
+  mkdir incoming
+  cp /in/authelia.db incoming/db.sqlite3
+  chmod 600 incoming/db.sqlite3
+  chown 65530:65530 incoming/db.sqlite3 incoming
+'
+```
+
+Run the [encryption check](https://www.authelia.com/reference/cli/authelia/authelia_storage_encryption_check/).
+If it fails, the staged copy stays in `incoming`. Keep both services
+stopped. Check the storage key, then repeat **only this check**. After
+a shell exit, first set `work` to the exact folder printed above.
+If you cannot verify this copy, see “Abandoning a staged copy” below.
+
+```sh
+set -eu
+test -s "${work:?}/authelia.db"
+docker compose run --rm --no-deps authelia --config /config/configuration.yml \
+  storage encryption check --sqlite.path /var/lib/authelia/incoming/db.sqlite3
+```
+
+**Switch databases.** Proceed only if the encryption check reported
+`SUCCESS` for the copy still in `incoming`. Keep the old database and
+its journal files together. Move the checked copy into place and start
+only Authelia. If the move fails, leave both services stopped. Inspect
+`before-restore` before doing anything else.
+
+```sh
+set -eu
+test -s "${work:?}/authelia.db"
+docker compose run --rm --no-deps --entrypoint sh volume-init -ec '
+  cd /authelia
+  umask 077
+  test -s incoming/db.sqlite3
+  mkdir before-restore
+  for f in db.sqlite3 db.sqlite3-wal db.sqlite3-shm db.sqlite3-journal; do
+    if [ -e "$f" ]; then mv "$f" before-restore/; fi
+  done
+  mv incoming/db.sqlite3 .
+  rmdir incoming
+'
+docker compose up -d --no-deps --force-recreate --wait authelia
+```
+
+**Reapply removals.** A factor removed after the backup works again.
+A factor added later is lost. Compare your record of changes
+with the current people and groups. For each affected person, run the
+following lines and enter their username at the prompt.
+
+```sh
+printf 'Username from users.yml? '
+IFS= read -r name
+```
+
+To revoke a restored authenticator app, run this command.
+
+```sh
+docker compose exec authelia authelia --config /config/configuration.yml \
+  storage user totp delete -- "${name:?missing username}"
+```
+
+For a revoked passkey, list the person's keys. If you can identify exactly one
+entry for the [key to remove](https://www.authelia.com/reference/cli/authelia/authelia_storage_user_webauthn_delete/),
+enter its exact description at the prompt. Otherwise leave Caddy stopped.
+
+```sh
+docker compose exec authelia authelia --config /config/configuration.yml \
+  storage user webauthn list -- "${name:?missing username}"
+```
+
+```sh
+printf 'Key description? '
+IFS= read -r description
+```
+
+Check the username and description before deleting. Authelia can report
+success even for an unknown description. Compare the [second list](https://www.authelia.com/reference/cli/authelia/authelia_storage_user_webauthn_list/)
+with the first. Only the intended key should be gone. After the last
+key you should see “no WebAuthn credentials”.
+
+```sh
+docker compose exec authelia authelia --config /config/configuration.yml \
+  storage user webauthn delete --description "${description:?missing description}" -- "${name:?missing username}"
+docker compose exec authelia authelia --config /config/configuration.yml \
+  storage user webauthn list -- "${name:?missing username}"
+```
+
+**Check before reopening.** If you cannot account for every change,
+leave Caddy stopped. Wait several minutes for codes used just before
+the restore to expire. With the firewall restriction still in place,
+run `docker compose up -d --no-deps --wait caddy`. From another network,
+check that neither address opens. If either opens, stop Caddy immediately.
+From the operator’s address, use a fresh browser session to sign in with
+the same retained factor and open the app. Check that revoked access
+stays revoked. Stop Caddy if any check fails.
+
+Only then put the original firewall rules back. Once you accept the
+restore, check the printed work folder and keep the encrypted backup.
+These commands remove the decrypted working copy and the previous
+database. You lose the option to switch back to that database.
+If cleanup stops partway, check the printed `/backup/restore-` folder
+and repeat the block. Use the same folder for the same attempt.
+
+```sh
+set -eu
+case "${work:?}" in
+  /backup/restore-????????) ;;
+  *) echo "Use the printed restore folder." >&2; exit 1 ;;
+esac
+test "$work" = "/backup/${work##*/}"
+test ! -L "$work"
+test ! -e "$work/app.db"
+if [ -e "$work" ]; then
+  test -d "$work"
+  docker compose run --rm --no-deps --entrypoint sh volume-init -ec '
+    cd /authelia
+    test -s db.sqlite3
+    test ! -e incoming
+    test ! -L incoming
+    test ! -L before-restore
+    if [ -e before-restore ]; then
+      cd ./before-restore
+      rm -f db.sqlite3 db.sqlite3-wal db.sqlite3-shm db.sqlite3-journal
+      cd ..
+      rmdir before-restore
+    fi
+  '
+  rm -f -- "$work/authelia.db"
+  rmdir -- "$work"
+else
+  echo "The work folder is missing. Check the printed path and the volume."
+fi
+```
+
+#### Abandoning a staged copy
+
+Use this step only if you stopped **before the switch**. Keep both
+services stopped. Confirm that `incoming` and the decrypted file in
+`work` came from the failed attempt. Then remove them and go back to
+“Check the copy”. If cleanup stops partway, repeat the block with
+the same work folder.
+
+```sh
+set -eu
+case "${work:?}" in
+  /backup/restore-????????) ;;
+  *) echo "Use the printed restore folder." >&2; exit 1 ;;
+esac
+test "$work" = "/backup/${work##*/}"
+test ! -L "$work"
+test ! -e "$work/app.db"
+if [ -e "$work" ]; then
+  test -d "$work"
+  docker compose run --rm --no-deps --entrypoint sh volume-init -ec '
+    cd /authelia
+    test ! -e before-restore
+    test ! -L before-restore
+    test ! -L incoming
+    if [ -e incoming ]; then
+      cd ./incoming
+      rm -f db.sqlite3 db.sqlite3-wal db.sqlite3-shm db.sqlite3-journal
+      cd ..
+      rmdir incoming
+    fi
+  '
+  rm -f -- "$work/authelia.db"
+  rmdir -- "$work"
+else
+  echo "The work folder is missing. Check the printed path and the volume."
+fi
+```
 
 ## Using oauth2-proxy instead of Authelia
 
