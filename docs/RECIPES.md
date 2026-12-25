@@ -245,10 +245,11 @@ fails, even when the owner has confirmed the change.
 ### A save that loses its confirmation
 
 In Shared notes, a lost reply leaves the draft in place. **Check saved
-notes** reads the latest 50 notes without sending the draft. If the same
-text is there, the writer can stop or choose to save another copy. Two
-people can write the same note. This check helps the writer decide what
-to do while the form is open. It cannot identify a submission.
+notes** reads the latest 50 notes without sending the draft. Two people
+can write the same text. A saved note can also fall off that list or arrive
+after the check. The writer confirms a possible second copy before sending
+the same draft again. A different draft can be saved straight away unless
+its text matches a recent note.
 
 A database can pass `kitcompat` and still accept the same form twice.
 Use an existing business rule if it identifies one submission, such as

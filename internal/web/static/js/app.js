@@ -13,7 +13,7 @@ document.addEventListener("alpine:init", () => {
 
   // A lost reply can follow a successful insert. Read the list without
   // sending the draft, even in the query string. Never replay the POST.
-  function checkNotes(form, box, status) {
+  function checkNotes(form, box, status, submitted) {
     const previous = document.getElementById("note-list");
     const save = form.querySelector("button[type=submit]");
     if (!previous || !save) return;
@@ -43,7 +43,6 @@ document.addEventListener("alpine:init", () => {
       }
       save.disabled = false;
       status.replaceChildren(message);
-      message.textContent = "The latest notes are below. If yours is missing, save it again.";
       // Notes are shared. Equal text cannot tell us who wrote it.
       const recent = new Set(Array.from(list.querySelectorAll(".note-body"), note => note.textContent));
       const label = document.createElement("label");
@@ -51,18 +50,32 @@ document.addEventListener("alpine:init", () => {
       const copy = document.createElement("input");
       copy.type = "checkbox";
       copy.required = true;
-      label.append(copy, "Save another copy of this note");
+      const caption = document.createTextNode("");
+      label.append(copy, caption);
+      // A save can finish after the check or fall outside the latest 50.
+      // Only a different draft can proceed without deciding about a copy.
+      let previousResult;
       function compare() {
-        const matches = recent.has(box.value.trim());
+        const text = box.value.trim();
+        let result = "uncertain";
+        if (recent.has(text)) result = "match";
+        else if (submitted != null && text !== submitted.trim()) result = "changed";
         copy.checked = false;
-        if (matches === label.isConnected) return;
-        if (matches) {
-          message.textContent = "A recent note has the same text. If one copy is enough, you’re done.";
-          status.append(label);
-        } else {
+        if (result === previousResult) return;
+        previousResult = result;
+        if (result === "changed") {
           label.remove();
           message.textContent = "Your draft is different. Save it as a new note when you’re ready.";
+          return;
         }
+        if (result === "match") {
+          message.textContent = "A recent note has the same text. If one copy is enough, you’re done.";
+          caption.textContent = "Save another copy of this note";
+        } else {
+          message.textContent = "Your note isn’t in the latest list. It may still have been saved.";
+          caption.textContent = "Save again even if this adds a second copy";
+        }
+        if (!label.isConnected) status.append(label);
       }
       compare();
       box.addEventListener("input", compare);
@@ -118,7 +131,8 @@ document.addEventListener("alpine:init", () => {
           const seconds = Number(delay);
           if (!/^[0-9]+$/.test(delay) || seconds > 3600) {
             if (post === "/notes" && form.getAttribute("hx-target") === "#note-list" && box) {
-              checkNotes(form, box, status);
+              const sent = event.detail.requestConfig?.formData;
+              checkNotes(form, box, status, sent?.get(this.field));
             }
             return;
           }
