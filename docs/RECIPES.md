@@ -306,6 +306,9 @@ SQL so the previous release and its tests can still use the table.
    note count from `admin.html` and from the `admin` handler. Retarget the
    remaining `/notes` checks in `web_test.go`, `native_test.go`,
    `cmd/server/twoinstance_test.go` and `scripts/standalone-check.sh`.
+   In `docs/STANDALONE.md`, change the query for checking the last save
+   to use the app's own tables. Try a save and then a change to an older
+   record. The newest row number alone cannot show that edit.
    Point the requests in `perf/k6/browse.js` and `perf/k6/write.js` at the
    app's own pages, or delete `write.js` until the app has a form to test.
    If you use `make estate`, retarget both requests in `estate/k6/estate.js`.
@@ -317,6 +320,10 @@ SQL so the previous release and its tests can still use the table.
 5. Replace the made-up notes in `internal/web/templates/elements.html`,
    which `make run` serves at `/elements`, with examples in the app's own
    words, so that the elements are shown as the app will use them.
+6. In `AGENTS.md`, name the route that now serves people with the
+   `user` role. Remove the starter’s example migration number. If a table
+   is private, update the comment in `.github/workflows/mutation.yml`
+   that describes the starter’s public table. Keep the checks in place.
 
 `e2e/browser_check.py` skips its notes steps once `/notes` answers 404. Add
 the app's own pages to its `PAGES` list. An app started before
@@ -2730,7 +2737,7 @@ Declare the service in `backbar.yaml`, with what it is for and what it receives:
 ```yaml
 outbound:
   - host: api.example.org
-    purpose: Looks up the opening hours of each library branch
+    purpose: Sends branch names to look up their opening hours
 ```
 
 Then call it through the server's client, `s.http`, which refuses any host
@@ -2749,16 +2756,16 @@ import (
 	"time"
 )
 
-type interaction struct {
-	Drugs   []string `json:"drugs"`
-	Summary string   `json:"summary"`
+type branchHours struct {
+	Branch string `json:"branch"`
+	Hours  string `json:"hours"`
 }
 
-func (s *Server) interactions(ctx context.Context, names []string) ([]interaction, error) {
+func (s *Server) openingHours(ctx context.Context, branches []string) ([]branchHours, error) {
 	// A slow service must not hold up the page.
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	u := "https://api.example.org/v1/interactions?" + url.Values{"drug": names}.Encode()
+	u := "https://api.example.org/v1/hours?" + url.Values{"branch": branches}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -2769,17 +2776,31 @@ func (s *Server) interactions(ctx context.Context, names []string) ([]interactio
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("interactions: status %d", resp.StatusCode)
+		return nil, fmt.Errorf("opening hours: status %d", resp.StatusCode)
 	}
-	var out []interaction
+	var out []branchHours
 	err = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&out)
 	return out, err
 }
 ```
 
-An API key goes in the server's `.env`, never in code: add
-`EXAMPLE_API_KEY=CHANGE_ME` to `deploy/apps/starterapp/.env.example`, read
-it in `internal/config/config.go`, and send it as a header on the request.
+If the service requires an API key, add a setting to the existing
+`settings` list in `backbar.yaml`. Keep the other entries.
+
+```yaml
+settings:
+  - name: EXAMPLE_API_KEY
+    secret: true
+    required: true
+    purpose: Read the opening hours of each library branch
+```
+
+Machine lists `EXAMPLE_API_KEY` in the copy's generated `.env.example`.
+The operator sets the value in the [server's encrypted settings](DEPLOYING.md#what-the-platform-owner-does).
+For the local example, add `EXAMPLE_API_KEY=CHANGE_ME` to
+`deploy/apps/starterapp/.env.example`.
+Read the value in `internal/config/config.go` and send it in the header
+the service expects.
 Run `make generate` to update the connections page in the design docs.
 
 If a library wants an `*http.Client`, give it `s.http`. Declare every
