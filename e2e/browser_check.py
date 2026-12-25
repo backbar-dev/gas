@@ -333,6 +333,37 @@ def check_notes_form(browser):
             problems.append("the form was not cleared after saving")
     if page.url != BASE + "/notes":
         problems.append(f"htmx did not handle the form; the page moved to {page.url}")
+    # The insert succeeds but its reply is lost at the gateway. Checking
+    # the saved list must not send the draft a second time, even in the URL.
+    def lose_reply(route):
+        if route.fetch().status != 200:
+            problems.append("could not save the note before dropping its reply")
+        route.fulfill(status=502, body="")
+
+    before = len(errors)
+    page.fill("#note-body", "Check this note once")
+    page.route(BASE + "/notes", lose_reply, times=1)
+    submit.click()
+    check = status.get_by_role("button", name="Check saved notes")
+    check.wait_for(state="visible")
+    for expected in (
+        "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+        "Response Status Error Code 502 from /notes, [object HTMLElement]",
+    ):
+        if expected in errors[before:]:
+            del errors[errors.index(expected, before)]
+    if submit.is_enabled():
+        problems.append("the writer could repeat an unconfirmed save before checking")
+    with page.expect_request("**/notes*") as checked:
+        check.click()
+    if checked.value.method != "GET" or checked.value.url != BASE + "/notes":
+        problems.append("checking saved notes sent more than a plain GET")
+    status.get_by_role("checkbox", name="Save another copy of this note").wait_for(state="visible")
+    if page.input_value("#note-body") != "Check this note once":
+        problems.append("checking saved notes cleared the draft")
+    if page.locator("#note-list .note-body").first.inner_text() != "Check this note once":
+        problems.append("checking saved notes did not show the committed note")
+
     # A refused note keeps its text and shows why. Spaces pass the
     # browser's required check, and the server refuses them.
     before = len(errors)

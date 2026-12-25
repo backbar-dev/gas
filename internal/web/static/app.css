@@ -335,6 +335,7 @@ fieldset { margin: 0 0 var(--space-5); padding: 0; border: 0; min-width: 0; }
 }
 .button--primary:hover { box-shadow: 5px 5px 0 var(--brand-shadow); }
 .button--primary:active { box-shadow: 0 0 0 var(--brand-shadow); }
+.button:disabled { cursor: not-allowed; opacity: 0.6; box-shadow: none; }
 .button--quiet {
   border-color: transparent;
   background: transparent;

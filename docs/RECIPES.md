@@ -244,6 +244,12 @@ fails, even when the owner has confirmed the change.
 
 ### A save that loses its confirmation
 
+In Shared notes, a lost reply leaves the draft in place. **Check saved
+notes** reads the latest 50 notes without sending the draft. If the same
+text is there, the writer can stop or choose to save another copy. Two
+people can write the same note. This check helps the writer decide what
+to do while the form is open. It cannot identify a submission.
+
 A database can pass `kitcompat` and still accept the same form twice.
 Use an existing business rule if it identifies one submission, such as
 one entry per person per day. Otherwise store a unique attempt key with
@@ -310,6 +316,11 @@ SQL so the previous release and its tests can still use the table.
    note count from `admin.html` and from the `admin` handler. Retarget the
    remaining `/notes` checks in `web_test.go`, `native_test.go`,
    `cmd/server/twoinstance_test.go` and `scripts/standalone-check.sh`.
+   In `internal/web/v1_golden_test.go`, replace the two `/notes` cases
+   with the app’s own signed-in page and sign-in prompt. Keep coverage
+   for both palettes. Remove `checkNotes` and its call from
+   `internal/web/static/js/app.js`. Exercise the app’s own recovery
+   path in `e2e/browser_check.py`.
    In `docs/STANDALONE.md`, change the query for checking the last save
    to use the app's own tables. Try a save and then a change to an older
    record. The newest row number alone cannot show that edit.
