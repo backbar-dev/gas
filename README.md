@@ -46,6 +46,8 @@ the browser check.
    the app's web address with the platform owner [when you deploy it](docs/DEPLOYING.md).
 
    For a local trial without a GitHub account, start from a fresh copy.
+   `--offline` skips GitHub setup. The clone still needs a connection, and
+   Go may need to download the toolchain and dependencies.
 
    ```sh
    git clone --depth 1 https://github.com/backbar-dev/gas.git myapp
