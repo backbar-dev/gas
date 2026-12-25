@@ -19,6 +19,10 @@ folder, so keep secrets, personal information and internal identifiers out.
 | Staff member | Anyone who signs in through the gateway | Reads and adds notes |
 | Administrator | Holders of the app's Administrator role | Sees the administration page |
 
+If a save gets no reply, the writer can check the latest 50 shared notes
+without leaving the draft. If the same text appears, the writer decides
+whether to add another copy. The list does not show who wrote a note.
+
 ## Decisions
 
 Replace each line with the author's answer to the decision of the same number

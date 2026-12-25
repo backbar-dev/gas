@@ -11,6 +11,68 @@ document.addEventListener("alpine:init", () => {
     get menuClass() { return this.open ? "is-open" : ""; },
   }));
 
+  // A lost reply can follow a successful insert. Read the list without
+  // sending the draft, even in the query string. Never replay the POST.
+  function checkNotes(form, box, status) {
+    const previous = document.getElementById("note-list");
+    const save = form.querySelector("button[type=submit]");
+    if (!previous || !save) return;
+    previous.hidden = true;
+    save.disabled = true;
+
+    const message = document.createElement("p");
+    message.className = "hint";
+    message.textContent = "We couldn’t confirm the save. Check the latest notes before saving again.";
+    const check = document.createElement("button");
+    check.type = "button";
+    check.className = "button button--primary";
+    check.textContent = "Check saved notes";
+    check.setAttribute("hx-get", "/notes");
+    check.setAttribute("hx-params", "none");
+    check.setAttribute("hx-select", "#note-list");
+    check.setAttribute("hx-disabled-elt", "this");
+    status.className = "actions";
+    status.replaceChildren(message, check);
+    check.addEventListener("htmx:afterRequest", ({ detail }) => {
+      const list = document.getElementById("note-list");
+      if (!detail.successful || !list || list === previous) {
+        // A response without the list must leave a target for the next check.
+        if (!list) form.after(previous);
+        message.textContent = "We couldn’t check the list. Please try again.";
+        return;
+      }
+      save.disabled = false;
+      status.replaceChildren(message);
+      message.textContent = "The latest notes are below. If yours is missing, save it again.";
+      // Notes are shared. Equal text cannot tell us who wrote it.
+      const recent = new Set(Array.from(list.querySelectorAll(".note-body"), note => note.textContent));
+      const label = document.createElement("label");
+      label.className = "check";
+      const copy = document.createElement("input");
+      copy.type = "checkbox";
+      copy.required = true;
+      label.append(copy, "Save another copy of this note");
+      function compare() {
+        const matches = recent.has(box.value.trim());
+        copy.checked = false;
+        if (matches === label.isConnected) return;
+        if (matches) {
+          message.textContent = "A recent note has the same text. If one copy is enough, you’re done.";
+          status.append(label);
+        } else {
+          label.remove();
+          message.textContent = "Your draft is different. Save it as a new note when you’re ready.";
+        }
+      }
+      compare();
+      box.addEventListener("input", compare);
+      form.addEventListener("htmx:beforeRequest", () => {
+        box.removeEventListener("input", compare);
+      }, { once: true });
+    });
+    htmx.process(check);
+  }
+
   // Characters left in a text box. The limit comes from data-max on the
   // component's own element, read once in init: inside a getter, $el is the
   // element doing the reading, not the component.
@@ -32,8 +94,7 @@ document.addEventListener("alpine:init", () => {
       if (this.$el.matches("form[hx-post]:not([hx-disabled-elt])")) {
         this.$el.setAttribute("hx-disabled-elt", "find button[type=submit]");
       }
-      // A 503 leaves the list untouched. Keep a live region below the button
-      // so its message is announced without moving the editor or Save.
+      // Announce failures below Save without moving the editor or button.
       const form = this.$el;
       const post = form.getAttribute("hx-post");
       if (form.matches("form") && post && post === form.getAttribute("action")) {
@@ -43,18 +104,24 @@ document.addEventListener("alpine:init", () => {
         const ownPost = ({ detail }) =>
           detail.elt === form && detail.pathInfo?.requestPath === post;
         form.addEventListener("htmx:beforeRequest", event => {
-          if (ownPost(event)) status.replaceChildren();
+          if (ownPost(event)) {
+            status.removeAttribute("class");
+            status.replaceChildren();
+          }
         });
         form.addEventListener("htmx:afterRequest", event => {
           if (!ownPost(event)) return;
           const { xhr } = event.detail;
-          if (xhr.status !== 503) return;
-          const delay = xhr.getResponseHeader("Retry-After");
-          // Only describe a numeric wait of up to one hour. The person
-          // decides when to resubmit the current draft.
-          if (!/^[0-9]+$/.test(delay)) return;
+          if (xhr.status > 0 && xhr.status < 500) return;
+          const delay = xhr.status === 503 ? xhr.getResponseHeader("Retry-After") : null;
+          // A planned pause supplies a numeric wait of up to one hour.
           const seconds = Number(delay);
-          if (seconds > 3600) return;
+          if (!/^[0-9]+$/.test(delay) || seconds > 3600) {
+            if (post === "/notes" && form.getAttribute("hx-target") === "#note-list" && box) {
+              checkNotes(form, box, status);
+            }
+            return;
+          }
           const message = document.createElement("p");
           message.className = "error";
           message.textContent = seconds <= 5
@@ -76,7 +143,8 @@ document.addEventListener("alpine:init", () => {
     clear(event) {
       // Leave a newer draft in place when an earlier save completes.
       const sent = event.detail?.requestConfig?.formData;
-      if (event.detail?.successful && sent?.get(this.field) === this.text) {
+      if (event.detail?.elt === this.$el && event.detail.successful &&
+          sent?.get(this.field) === this.text) {
         this.text = "";
       }
     },
