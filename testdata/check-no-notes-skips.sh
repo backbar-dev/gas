@@ -18,7 +18,11 @@ grep -q 'table: notes' backbar.yaml && fail "could not drop the notes record fro
 git init -q && git add -A && git -c user.name=check -c user.email=check@example.invalid -c commit.gpgsign=false commit -q -m bare
 echo "The notes-specific tests on a copy with no notes record"
 PERF_HARNESS=1 go test -tags kittest -count=1 -v ./perf/... >"$work/bare.log" 2>&1 \
-  || { grep -E -- '--- FAIL|^FAIL' "$work/bare.log" | head -40 >&2; fail "the perf tests failed on an app with no notes record, rather than skipping"; }
+  || {
+    grep -E -m 40 -- '--- FAIL|^FAIL' "$work/bare.log" >&2 || true
+    tail -n 30 "$work/bare.log" >&2
+    fail "the perf tests failed on an app with no notes record, rather than skipping"
+  }
 PERF_HARNESS=1 go test -tags kittest -count=1 -v -run '^TestQueryPlans$' ./internal/web >>"$work/bare.log" 2>&1 \
   || { tail -30 "$work/bare.log" >&2; fail "TestQueryPlans failed on an app with no notes record, rather than skipping"; }
 skips="$(grep -A1 -- '--- SKIP' "$work/bare.log" | grep -v -- '--- SKIP' | grep -v '^--$' || true)"
