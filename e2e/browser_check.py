@@ -340,29 +340,44 @@ def check_notes_form(browser):
             problems.append("could not save the note before dropping its reply")
         route.fulfill(status=502, body="")
 
-    before = len(errors)
-    page.fill("#note-body", "Check this note once")
-    page.route(BASE + "/notes", lose_reply, times=1)
-    submit.click()
-    check = status.get_by_role("button", name="Check saved notes")
-    check.wait_for(state="visible")
-    for expected in (
-        "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
-        "Response Status Error Code 502 from /notes, [object HTMLElement]",
-    ):
-        if expected in errors[before:]:
-            del errors[errors.index(expected, before)]
-    if submit.is_enabled():
-        problems.append("the writer could repeat an unconfirmed save before checking")
-    with page.expect_request("**/notes*") as checked:
-        check.click()
-    if checked.value.method != "GET" or checked.value.url != BASE + "/notes":
-        problems.append("checking saved notes sent more than a plain GET")
+    def check_after_missing_reply(text, respond):
+        before = len(errors)
+        page.fill("#note-body", text)
+        page.route(BASE + "/notes", respond, times=1)
+        submit.click()
+        check = status.get_by_role("button", name="Check saved notes")
+        check.wait_for(state="visible")
+        for expected in (
+            "Failed to load resource: the server responded with a status of 502 (Bad Gateway)",
+            "Response Status Error Code 502 from /notes, [object HTMLElement]",
+        ):
+            if expected in errors[before:]:
+                del errors[errors.index(expected, before)]
+        if submit.is_enabled():
+            problems.append("the writer could repeat an unconfirmed save before checking")
+        with page.expect_request("**/notes*") as checked:
+            check.click()
+        if checked.value.method != "GET" or checked.value.url != BASE + "/notes":
+            problems.append("checking saved notes sent more than a plain GET")
+
+    check_after_missing_reply("Check this note once", lose_reply)
     status.get_by_role("checkbox", name="Save another copy of this note").wait_for(state="visible")
     if page.input_value("#note-body") != "Check this note once":
         problems.append("checking saved notes cleared the draft")
     if page.locator("#note-list .note-body").first.inner_text() != "Check this note once":
         problems.append("checking saved notes did not show the committed note")
+
+    # A note missing from the list could still be pending or older than the last 50.
+    check_after_missing_reply("Outside the visible list", lambda route: route.fulfill(status=502, body=""))
+    repeat = status.get_by_role("checkbox", name="Save again even if this adds a second copy")
+    repeat.wait_for(state="visible")
+    if repeat.is_checked():
+        problems.append("the writer did not choose to send the same draft again")
+    submit.click()
+    if page.input_value("#note-body") != "Outside the visible list":
+        problems.append("the writer could repeat an unconfirmed note without choosing to")
+    page.fill("#note-body", "Another note")
+    repeat.wait_for(state="detached")
 
     # A refused note keeps its text and shows why. Spaces pass the
     # browser's required check, and the server refuses them.

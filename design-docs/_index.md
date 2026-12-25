@@ -20,8 +20,9 @@ folder, so keep secrets, personal information and internal identifiers out.
 | Administrator | Holders of the app's Administrator role | Sees the administration page |
 
 If a save gets no reply, the writer can check the latest 50 shared notes
-without leaving the draft. If the same text appears, the writer decides
-whether to add another copy. The list does not show who wrote a note.
+without leaving the draft. An older note may already have left the list.
+The writer confirms a possible second copy before sending the same draft
+again. The list does not show who wrote a note.
 
 ## Decisions
 
