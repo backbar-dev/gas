@@ -154,6 +154,10 @@ CGO_ENABLED=0 go build -tags perf -trimpath -o bin/perf-server ./cmd/server \
   || inconclusive "The app did not build with the profiler."
 
 listen="127.0.0.1:${PORT}"
+# An existing app can answer /healthz even when our server cannot bind.
+if curl -s --max-time 1 "$BASE/healthz" >/dev/null; then
+  inconclusive "Another server is listening on $listen. Choose a different PERF_PORT."
+fi
 # k6 sends the identity headers from loopback, which stands for the proxy.
 env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" BACKBAR_PROXY_ADDRESS=127.0.0.1 \
   SQLITE_PATH="$work/app.db" SNAPSHOT_PATH="$work/snapshot/app.db" \
@@ -161,13 +165,18 @@ env LISTEN_ADDR="$listen" PUBLIC_URL="$BASE" PPROF_PORT="$PPROF_PORT" BACKBAR_PR
   bin/perf-server >"$OUT/server.log" 2>&1 &
 pid=$!
 
+alive() { kill -0 "$pid" 2>/dev/null; }
+ready=false
 for _ in $(seq 1 100); do
-  curl -fsS "$BASE/healthz" >/dev/null 2>&1 && break
+  alive || break
+  if curl -fsS --max-time 1 "$BASE/healthz" >/dev/null 2>&1; then
+    ready=true
+    break
+  fi
   sleep 0.1
 done
-curl -fsS "$BASE/healthz" >/dev/null 2>&1 || inconclusive "The app did not start; see $OUT/server.log."
+$ready && alive || inconclusive "The app did not start. See $OUT/server.log."
 
-alive() { kill -0 "$pid" 2>/dev/null; }
 rss() { ps -o rss= -p "$pid" 2>/dev/null | tr -d ' '; }
 goroutines() {
   curl -fsS "http://127.0.0.1:${PPROF_PORT}/debug/pprof/goroutine?debug=1" 2>/dev/null \
@@ -198,6 +207,7 @@ for s in "${scenarios[@]}"; do
   sqlite_read "$FACTS/$f.sqlite_before.json"
   process_read "$FACTS/$f.process_before.json"
 
+  alive || inconclusive "The app stopped before $name. See $OUT/server.log."
   # The app's memory every quarter of a second, for the peak.
   ( while kill -0 "$pid" 2>/dev/null; do ps -o rss= -p "$pid" 2>/dev/null | tr -d ' '; sleep 0.25; done ) >"$FACTS/$f.rss" &
   sampler=$!
