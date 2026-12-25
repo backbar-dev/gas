@@ -200,24 +200,58 @@ addresses. Restart Authelia as above and resume edits on the new host only.
 
 ### Backing up
 
-Each night, copy the app's hourly snapshot to a private backup folder.
-For example, if you have prepared `/backup` on the host, run this in a shell.
+Prepare a fresh backup folder each night, readable only by its owner
+(mode `0700`). Keep it outside the repository and the live volumes.
+For example, with that folder at `/backup` on the host, copy the app's
+hourly snapshot from `deploy/standalone/`.
 
 ```sh
-cd /path/to/deploy/standalone && docker compose cp starterapp:/data/snapshot/app.db "/backup/app-$(date +%F).db"
+docker compose cp starterapp:/data/snapshot/app.db /backup/app.db
 ```
 
-Authelia stores the authenticators in a **live database** at
-`/var/lib/authelia/db.sqlite3` on the `authelia_data` volume. Copying
-that file alone can miss a saved change. Use a tool with access to the
-mounted volume and [SQLite’s online backup](https://www.sqlite.org/backup.html),
-such as `.backup` in the `sqlite3` shell. Write a new file in the private
-backup folder outside that volume. Check that the backup succeeded.
+Authelia keeps second-factor secrets in a live SQLite database,
+`/var/lib/authelia/db.sqlite3` on the `authelia_data` volume. A file
+copy can miss a saved change. Use [SQLite’s online backup](https://www.sqlite.org/backup.html)
+instead. Use a trusted backup environment with the SQLite command-line
+tools installed, the volume mounted at `/var/lib/authelia` and the same
+private folder at `/backup`. The Authelia image need not contain `sqlite3`.
 
-Store both backups securely away from the host. Keep `.env`, `app.env`,
-`authelia/users.yml` and `authelia.env` in the password manager. To recover
-the authenticators, you need the storage encryption key from the
-`authelia.env` that goes with that database.
+```sh
+umask 077
+sqlite3 -readonly /var/lib/authelia/db.sqlite3 '.backup /backup/authelia.db'
+```
+
+If either command fails, stop and keep the previous backup. Encrypt both
+copies before sending them off the host. Keep `.env`, `app.env`,
+`authelia/users.yml` and `authelia.env` separately in the password manager.
+You need the `AUTHELIA_STORAGE_ENCRYPTION_KEY` from the matching
+`authelia.env` to recover the authenticators.
+
+### Restoring sign-in
+
+1. Close the app and the sign-in address to everyone except the operator.
+   Keep them closed through the checks. From `deploy/standalone/` run
+   `docker compose stop authelia` and confirm it has stopped. Check that
+   the decrypted backup opens and that you have the matching storage key
+   before replacing anything.
+2. Preserve the current database and any journal files together in a
+   separate protected folder. With Authelia still stopped, clear the old
+   `db.sqlite3-wal`, `db.sqlite3-shm` and `db.sqlite3-journal` files from
+   `authelia_data`. Restore the decrypted online backup as `db.sqlite3`
+   there, owned by `65530:65530` with mode `0600`. If any step fails,
+   leave Authelia stopped.
+3. Set the matching storage key in `authelia.env`. Use the current
+   `authelia/users.yml` for people, passwords and groups. An older copy
+   can bring back a removed person or role. Reapply any removals before
+   starting the service.
+4. Run `docker compose up -d --no-deps --force-recreate authelia`.
+   The database can bring back a second factor removed since the backup.
+   Revoke it again before allowing anyone else in. If you cannot account
+   for the changes since the backup, keep the site closed.
+5. In a fresh browser session, sign in with an existing second factor
+   and check access to the app. Check that revoked access stays revoked
+   before reopening. Rehearse this on an isolated copy with a fictional
+   account and the same factor before relying on the backup.
 
 ## Using oauth2-proxy instead of Authelia
 
