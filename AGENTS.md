@@ -301,8 +301,9 @@ address, and never for the organisation's network or a card, which name nobody.
   shows each.
 - For a secret your app defines, declare its name under `settings` in
   `backbar.yaml`. Set `secret: true` and state whether the app requires it.
-  Machine lists these settings for the operator. It supplies the credentials
-  for email and the directory separately when the server grants access.
+  Machine lists these settings for the operator. When the server grants
+  email or the directory, the copy's `.env.example` also names those
+  credentials, and the administrator sets them.
   Put only a `CHANGE_ME` placeholder in `deploy/apps/starterapp/.env.example`.
   Keep the value in the server's encrypted settings, out of the declaration,
   source code, design docs and commits.
