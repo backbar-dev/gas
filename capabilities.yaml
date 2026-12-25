@@ -1,0 +1,36 @@
+schema: 1
+component: Gas
+slug: gas
+
+capabilities:
+  - id: gas.shared-notes
+    name: Share a note
+    kind: capability
+    summary: The starter app saves a shared note and shows the latest 50 notes with their dates.
+    aka: [shared notes, add note, save note, notes list, saved notes]
+    code:
+      - internal/web/handlers.go
+      - internal/web/templates/notes.html
+      - internal/web/templates/_note_list.html
+      - internal/store/notes.go
+    tests:
+      - internal/web/web_test.go
+      - internal/store/store_test.go
+    docs:
+      - docs/RECIPES.md
+
+  - id: gas.note-form-validation
+    name: Correct a note without retyping it
+    kind: feature
+    parent: gas.shared-notes
+    summary: If a note is blank or exceeds 2,000 characters, the form shows the limit and keeps the text, including when JavaScript is off.
+    aka: [note validation, form error, refused note, typed text, draft]
+    code:
+      - internal/web/handlers.go
+      - internal/web/templates/notes.html
+      - internal/web/templates/_note_list.html
+      - internal/web/static/js/app.js
+    tests:
+      - internal/web/web_test.go
+    docs:
+      - docs/RECIPES.md
