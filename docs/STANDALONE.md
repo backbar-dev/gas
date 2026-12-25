@@ -33,6 +33,10 @@ and the template's CI runs it on every change to the template.
 
 ## Setting it up
 
+If you started with `--offline`, follow [Deploying](../README.md#deploying)
+in your app’s README first. The trial’s image name may be a placeholder.
+Use the deployment files from the repository that published your app.
+
 1. **Prepare the host.** Any Linux host with Docker Engine and Compose
    v2.24 or later will do. Point two DNS names at the host:
    `starterapp.<DOMAIN>` for the app and `auth.<DOMAIN>` for Authelia. Open
@@ -54,11 +58,15 @@ and the template's CI runs it on every change to the template.
    `authelia.env` with the output of `openssl rand -hex 32`, and keep a copy
    in the password manager. Set `PUBLIC_URL` in `app.env` to
    `https://starterapp.<DOMAIN>`.
-4. **Pin the app's image.** In `docker-compose.yml`, replace
-   `image: ghcr.io/OWNER/REPO:main` with the image pinned by its digest,
-   which `docker buildx imagetools inspect ghcr.io/OWNER/REPO:main` shows. If
-   the image is private, sign the host in to GHCR first with
-   `docker login ghcr.io` and a token that can read packages.
+4. **Pin the app's image.** Use the image from the successful `main` build
+   for the commit you want to run. For a private image, sign in on the
+   host with `docker login ghcr.io` and a token that can read packages.
+
+   Run `docker buildx imagetools inspect IMAGE:sha-COMMIT`. Replace `IMAGE`
+   with the full image name from that build and `COMMIT` with the full
+   commit ID. Copy the top-level `Digest`. In `docker-compose.yml`, set the
+   `image` of the `starterapp` service to `IMAGE@DIGEST`, including the
+   `sha256:` prefix in the digest.
 5. **List the people.** Each person in `authelia/users.yml` needs a password
    hash, an address and their groups; the example file says how to make a
    hash. Everyone who may use the app belongs in the `user` group, and an
