@@ -348,7 +348,8 @@ if [[ $offline -eq 1 ]]; then
 fi
 echo "The app is set up. Commit the result, then read AGENTS.md before adding features."
 echo "Run it locally with: make run"
-echo "When the app goes on a server, the platform owner turns on push to deploy with:"
+echo "For a separate Docker host, follow docs/STANDALONE.md and pin the published image by digest."
+echo "On Backbar, follow docs/DEPLOYING.md. The platform owner turns on push to deploy with:"
 echo "  gh secret set RENOVATE_DISPATCH_TOKEN -R $owner/$repo"
 echo "Once CI on main has published the image, check whether the server can pull it"
 echo "without signing in: make image-access"
