@@ -23,7 +23,7 @@ and the template's CI runs it on every change to the template.
 | Guests, network access and break-glass cards | The gateway offers all three. | None of the three exists. A page that a network or a card could open on the platform needs a signed-in person here. |
 | Signed identity | The gateway signs every identity it sends, and an app set to enforce refuses any identity the gateway did not sign. | Signed identity is off. The app trusts the identity headers because Caddy is the only way in, as the next section explains. |
 | The host | The platform hardens the host to CIS Level 2, audits it, and applies security updates. | The host's owner hardens and updates the host. |
-| Backups | Machine uses SQLite to take a consistent copy of the database for the nightly backup. Backbar checks the backup repository weekly. | The hourly snapshot stays on the host until you copy it off. |
+| Backups | Machine uses SQLite to take a consistent copy of the database for the scheduled backup. Backbar checks the backup repository weekly. | The hourly snapshot stays on the host until you copy it off. |
 | Deploying | Once push to deploy is on, each push to `main` reaches the server within about fifteen minutes. | You pin the new image and restart the app. |
 | Updates | Renovate keeps every image on the server current. | Renovate proposes new Caddy and Authelia images in the app's repository, and you apply them on the host. |
 | Alerts and logs | The platform sends alerts, keeps the access log and exports the logs. | Docker keeps each container's log on the host. |
@@ -135,11 +135,16 @@ can leave you with an unusable database.
 For a restore from Backbar, check the backup settings for that
 installation. The Compose example selects the whole data volume and
 excludes the app's hourly copy. Machine uses SQLite to take a consistent
-copy and restores `app.db` to the volume root. If an older backup contains
-only `snapshot/app.db`, check that copy for the last known save before
-using it. If a save is missing, stop and find a newer copy. Keep the
-original backup. On a fresh destination, the app reads the checked
-copy at `/data/app.db`.
+copy and restores `app.db` to the volume root. After changing these settings
+on an existing installation, run a backup and check that a test restore
+puts `app.db` at the volume root.
+
+If an older backup contains only `snapshot/app.db`, keep the original
+backup and check the copy for the last known save. If a save is missing,
+stop and find a newer copy. Before the app starts, copy the checked file
+to `app.db` at the volume root, with the owner and mode the app needs.
+The app does not read `snapshot/app.db`, and its next hourly copy
+replaces that file.
 
 ### Bringing the data from the platform
 

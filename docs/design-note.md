@@ -240,10 +240,12 @@ server and the date. Until the attestation exists, every page of the app
 carries a banner stating that the prototype must not hold real sensitive
 information.
 
-Snapshots in `/data/snapshot/` are written at mode 600. A snapshot keeps
-deleted rows until the next one is taken, and the backups keep them for the
-backup retention period, so a `personal` or `health` app's privacy page
-states that period.
+The app writes its hourly copy in `/data/snapshot/` at mode 600. The
+next copy replaces it. Machine backs up the database separately. Deleted
+content can remain in the database file until SQLite reuses the space.
+New backups can include that content and keep it for the backup retention
+period. A `personal` or `health` app's privacy page explains this and
+states the retention period.
 
 ## Testing the template
 
