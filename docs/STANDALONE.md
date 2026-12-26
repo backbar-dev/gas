@@ -141,8 +141,9 @@ puts `app.db` at the volume root.
 
 If an older backup contains only `snapshot/app.db`, keep the original
 backup and check the copy for the last known save. If a save is missing,
-stop and find a newer copy. Before the app starts, copy the checked file
-to `app.db` at the volume root, with the owner and mode the app needs.
+stop and find a newer copy. Before the app starts, remove any `app.db-wal`
+and `app.db-shm` at the volume root, then copy the checked file to
+`app.db` there, with the owner and mode the app needs.
 The app does not read `snapshot/app.db`, and its next hourly copy
 replaces that file.
 
