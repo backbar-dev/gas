@@ -178,7 +178,7 @@ question a privacy review always asks.
 | Sending email | Out | SES over SMTP on port 587 through `mail`; credentials from `aws-ses-setup.py` | 1 |
 | Outside HTTPS APIs (such as an AI model or a public lookup service) | Out | Through `egress` only, hosts listed in `backbar.yaml`; the design-docs page names what data each one receives | 1 |
 | Staff alerts | Out | ntfy at its public address, declared like any other host | 1 |
-| Backups | Platform | The app writes an hourly `VACUUM INTO` snapshot to `/data/snapshot/`, and `deploy/…/backup.env.example` points restic at that folder rather than at the live database | 1 |
+| Backups | Platform | The current Compose example selects the whole data volume. Machine stages a consistent copy with SQLite and excludes the app's hourly `VACUUM INTO` copy in `/data/snapshot/` | 1 |
 | Logs | Platform | JSON to stdout, collected by journald and the log export | 1 |
 | Receiving email | In | A mail service delivers to object storage, which the app polls | Later |
 | File storage in S3 | Out | An IAM user scoped to one prefix, made by a setup script | Later |
@@ -240,10 +240,12 @@ server and the date. Until the attestation exists, every page of the app
 carries a banner stating that the prototype must not hold real sensitive
 information.
 
-Snapshots in `/data/snapshot/` are written at mode 600. A snapshot keeps
-deleted rows until the next one is taken, and the backups keep them for the
-backup retention period, so a `personal` or `health` app's privacy page
-states that period.
+The app writes its hourly copy in `/data/snapshot/` at mode 600. The
+next copy replaces it. Machine backs up the database separately. Deleted
+content can remain in the database file until SQLite reuses the space.
+New backups can include that content and keep it for the backup retention
+period. A `personal` or `health` app's privacy page explains this and
+states the retention period.
 
 ## Testing the template
 

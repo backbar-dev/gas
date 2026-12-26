@@ -28,8 +28,7 @@ type Config struct {
 	StandaloneAuthelia bool
 	// AuthURL is the standalone gateway's address.
 	AuthURL string
-	// SQLitePath is the live database; SnapshotPath is the copy the
-	// backup reads.
+	// SQLitePath is the live database. SnapshotPath is the app's hourly copy.
 	SQLitePath   string
 	SnapshotPath string
 

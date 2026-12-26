@@ -17,13 +17,16 @@ personal information and why.
 
 ## Where it is kept
 
-The app's database is kept on the server the app runs on, and its hourly
-snapshot is backed up as the server repo's compliance pack describes. List
-here every outside service that receives any of the information; the
-[connections](connections.md) page is generated from `backbar.yaml`.
+The server keeps the app's database and makes a separate copy for backup.
+The server's compliance pack describes the backup arrangements. List every
+outside service that receives any of the information. The
+[connections](connections.md) page uses `backbar.yaml`.
 
 ## How long it is kept
 
-State each retention period, including how long deleted information survives
-in backups, and how a person asks for their information to be corrected or
-deleted.
+Deleted information can remain in the database file until SQLite reuses
+the space. A new backup can still contain that information and keep it
+for the backup retention period.
+
+State each retention period, including the one for backups. Explain how
+a person can ask for their information to be corrected or deleted.
