@@ -52,8 +52,10 @@ of compliance.
 
 ## Backups
 
-The app writes an hourly `VACUUM INTO` snapshot, and the platform's restic
-backup copies the snapshot off the server and checks the repository weekly.
-A failed snapshot is logged at error level. The scaffold's
-`docs/09-recovery.md` describes the restore drill; run it before the app
-holds anything that matters.
+Machine uses SQLite to take a consistent copy of each database in the
+backup path. For an app installed from its own Compose file, set
+`BACKUP_PATHS` to the data volume root as shown in `backup.env.example`.
+Keep `SQLITE_SNAPSHOT=true` and exclude the app's separate hourly copy
+with `BACKUP_EXCLUDE`. A restore should put `app.db` back at the volume
+root. Follow `docs/09-recovery.md` in the scaffold and check a known
+record in the restored app before relying on the backup.

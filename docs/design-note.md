@@ -178,7 +178,7 @@ question a privacy review always asks.
 | Sending email | Out | SES over SMTP on port 587 through `mail`; credentials from `aws-ses-setup.py` | 1 |
 | Outside HTTPS APIs (such as an AI model or a public lookup service) | Out | Through `egress` only, hosts listed in `backbar.yaml`; the design-docs page names what data each one receives | 1 |
 | Staff alerts | Out | ntfy at its public address, declared like any other host | 1 |
-| Backups | Platform | The app writes an hourly `VACUUM INTO` snapshot to `/data/snapshot/`, and `deploy/…/backup.env.example` points restic at that folder rather than at the live database | 1 |
+| Backups | Platform | The current Compose example selects the whole data volume. Machine stages a consistent copy with SQLite and excludes the app's hourly `VACUUM INTO` copy in `/data/snapshot/` | 1 |
 | Logs | Platform | JSON to stdout, collected by journald and the log export | 1 |
 | Receiving email | In | A mail service delivers to object storage, which the app polls | Later |
 | File storage in S3 | Out | An IAM user scoped to one prefix, made by a setup script | Later |

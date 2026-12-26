@@ -213,9 +213,8 @@ func main() {
 	counters := st.Counters
 	perfCounters.Store(&counters)
 
-	// The hourly snapshot the backup reads. During a deploy two containers
-	// share the database, so the snapshot takes a lease and only one of
-	// them writes it.
+	// During a deploy two containers share the database. The lease
+	// lets only one write the hourly copy.
 	lc.OnActive("snapshot", func(ctx context.Context) error {
 		return snapLease.Run(ctx, func(ctx context.Context) error {
 			snapshotLoop(ctx, log, st.Path(), cfg.SnapshotPath)
@@ -254,7 +253,7 @@ func main() {
 	}
 }
 
-// snapshotLoop writes the hourly copy the backup reads.
+// snapshotLoop writes the app's hourly copy separately from Machine's backup.
 func snapshotLoop(ctx context.Context, log *slog.Logger, dbPath, dest string) {
 	sqlitex.SnapshotEvery(ctx, dbPath, dest, time.Hour, func(err error) {
 		log.Error("snapshot failed", "err", err)
