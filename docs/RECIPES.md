@@ -293,7 +293,10 @@ the next.
    both additions appear exactly once alongside the original records.
 
 Starting from a fresh backup in step 2 would miss a rollback failure.
-Each checkout writes its own automatic snapshot to `data/snapshot/dev.db`.
+The development server puts the automatic snapshot under `snapshot/` beside
+the database. With `DEV_DB=/tmp/trial/working-copy.db` the snapshot goes to
+`/tmp/trial/snapshot/working-copy.db`. The default stays `data/snapshot/dev.db`.
+Stop one checkout before starting the next.
 
 ## Removing the starter's notes
 
