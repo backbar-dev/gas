@@ -379,6 +379,17 @@ def check_notes_form(browser):
     page.fill("#note-body", "Another note")
     repeat.wait_for(state="detached")
 
+    # Even a successful reply can be an empty response or the whole
+    # page after a redirect. Neither is the result of this save.
+    for code, body in ((200, '<main><section id="note-list">Older list</section></main>'), (204, "")):
+        draft = f"Interrupted save {code}"
+        check_after_missing_reply(draft, lambda route: route.fulfill(
+            status=code, content_type="text/html", body=body
+        ))
+        repeat.wait_for(state="visible")
+        if page.input_value("#note-body") != draft:
+            problems.append(f"reply {code} lost the draft")
+
     # A refused note keeps its text and shows why. Spaces pass the
     # browser's required check, and the server refuses them.
     before = len(errors)
