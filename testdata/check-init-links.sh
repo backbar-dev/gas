@@ -128,6 +128,14 @@ if grep -Eq 'git remote add|gh secret set|make image-access' "$work/init.log"; t
   fail "offline setup gave deployment steps for a trial repository"
 fi
 
+for project in "$app" "$work/operator"; do
+  grep -Fq 'href="/notes">Open the shared notes' "$project/internal/web/templates/home.html" \
+    || fail "the public home page must describe the same action before and after sign-in"
+  if grep -Eq 'Replace this page|docs/RECIPES[.]md' "$project"/internal/web/templates/{home,notes}.html; then
+    fail "the shared notes example shows instructions for its author"
+  fi
+done
+
 cd "$app"
 grep -Fxq "title: 'O''Brien''s rota: #1'" design-docs/_index.md || fail "incorrect design title"
 grep -Fxq "title: 'O''Brien''s rota: #1'" backbar.yaml || fail "incorrect declaration title"

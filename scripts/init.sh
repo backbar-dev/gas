@@ -268,6 +268,18 @@ perl -0pi -e '
   s{(?<!//)github\.com/backbar-dev/gas}{$ENV{MODULE}}g;
   s{starterapp_}{$ENV{PREFIX}_}g;
   s{starterapp}{$ENV{NAME}}g;
+  # Give the new app a working example. Keep the template previews and
+  # any text the author has already replaced.
+  if ($ARGV eq "./internal/web/templates/home.html") {
+    s{\QReplace this page with a short description of what the app helps people do.\E}{Read the latest notes or leave one for the next person.};
+    s!>Sign in to see the shared notes(?=\{\{|<)!>Open the shared notes!;
+  }
+  if ($ARGV eq "./internal/web/templates/notes.html") {
+    s{\QThe page shows how a shared list works; see docs/RECIPES.md for records that belong to one person.\E}{The latest 50 notes appear here, newest first. Older notes stay saved.};
+    # Without scripts the writer can return to a draft after an error.
+    # Read the list in a separate tab so a check cannot resubmit the form.
+    s!<p class="hint" x-text="remaining"></p>!$&\n  <noscript><p class="hint">If a save is interrupted, <a href="/notes" target="_blank" rel="noopener">check the latest notes in a new tab</a>. Saving again could add a duplicate.</p></noscript>!;
+  }
   if ($ARGV eq "./design-docs/_index.md") {
     my $title = $ENV{TITLE};
     $title =~ s/\x27/\x27\x27/g;

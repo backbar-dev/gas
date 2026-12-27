@@ -158,10 +158,10 @@ before issuing another query.
 
 ## Adapting the starter's notes
 
-The notes page shows the newest 50 entries. Everyone who can open the page
-can read them. The app stores no author. Keep this pattern for shared text when
-those limits fit the task. Keep the sharing notice visible so people know
-who can read each entry. See
+Everyone who can open the notes page can read the newest 50 entries.
+Older entries stay in the database. The app stores no author. Keep this
+pattern for shared text when those limits fit the task. Keep the
+sharing notice visible so people know who can read each entry. See
 [Decide who can see each record](DECISIONS.md#4-decide-who-can-see-each-record).
 
 For a shared shift log, keep `/notes`, the notes table and the form
@@ -169,12 +169,17 @@ responses in [Conventions](CONVENTIONS.md).
 
 Use the app's words in `notes.html`, `_note_list.html` (including the empty
 state), `handlers.go` (title and validation), `home.html`, both menus in
-`layout.html`, `admin.html` and the examples in `elements.html`. Update the
-record label and reason in `backbar.yaml` and the descriptions in
-`design-docs/`. Match the wording and selectors in `web_test.go`,
-`native_test.go` and `e2e/browser_check.py`. Check both form paths after a
-save and a refusal, and reopen the page to read a saved entry. Run
-`make generate`, commit the generated changes, then run `make ci`.
+`layout.html`, `admin.html` and the examples in `elements.html`.
+In `internal/web/static/js/app.js`, change the messages and buttons that
+appear when a save gets no reply. Update the record label and reason in
+`backbar.yaml` and the descriptions in `design-docs/`.
+
+Match the wording and selectors in `web_test.go`, `native_test.go` and
+`e2e/browser_check.py`. Check both form paths after a save and a refusal.
+The browser check also drops a reply after a save. Make sure the writer
+can check the list without sending the entry again. Reopen the page and
+check that the entry appears once. Run `make generate`, commit the
+generated changes, then run `make ci`.
 
 ## Changing the data an app stores
 
@@ -244,12 +249,17 @@ fails, even when the owner has confirmed the change.
 
 ### A save that loses its confirmation
 
-In Shared notes, a lost reply leaves the draft in place. **Check saved
+With scripts on, Shared notes keeps the draft after a lost reply. **Check saved
 notes** reads the latest 50 notes without sending the draft. Two people
 can write the same text. A saved note can also fall off that list or arrive
 after the check. The writer confirms a possible second copy before sending
 the same draft again. A different draft can be saved straight away unless
 its text matches a recent note.
+
+Without scripts, the browser may show an error page. Use Back to return
+to the form. The browser may have kept the draft. In a new app, the link
+below the draft opens the latest notes in a separate tab. Check the list
+before submitting again. Reloading the error page can repeat the save.
 
 A database can pass `kitcompat` and still accept the same form twice.
 Use an existing business rule if it identifies one submission, such as
@@ -316,12 +326,14 @@ SQL so the previous release and its tests can still use the table.
 4. Remove the links to `/notes` from `layout.html` and `home.html`, and the
    note count from `admin.html` and from the `admin` handler. Retarget the
    remaining `/notes` checks in `web_test.go`, `native_test.go`,
-   `cmd/server/twoinstance_test.go` and `scripts/standalone-check.sh`.
-   In `internal/web/v1_golden_test.go`, replace the two `/notes` cases
-   with the app’s own signed-in page and sign-in prompt. Keep coverage
-   for both palettes. Remove `checkNotes` and its call from
-   `internal/web/static/js/app.js`. Exercise the app’s own recovery
-   path in `e2e/browser_check.py`.
+   `busy_test.go`, `cmd/server/twoinstance_test.go` and
+   `scripts/standalone-check.sh`. Check the new page and its sign-in
+   prompt in `web_test.go` and the page title and navigation in
+   `native_test.go`. In `internal/web/static/js/app.js`, remove
+   `checkNotes`, `updatedNotes` and their calls. Remove the counter’s
+   checks for `/notes` and `#note-list`. Keep the handling of a planned
+   pause for other forms. Exercise the app’s own recovery path in
+   `e2e/browser_check.py`.
    In `docs/STANDALONE.md`, change the query for checking the last save
    to use the app's own tables. Try a save and then a change to an older
    record. The newest row number alone cannot show that edit.

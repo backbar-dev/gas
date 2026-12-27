@@ -1,6 +1,6 @@
 # Starter app
 
-Replace this paragraph with one sentence on what the app helps people do.
+People can leave a note for the next person and read the latest 50 notes.
 
 This app started from [Gas](https://github.com/backbar-dev/gas). You can
 run it on Backbar or on a [separate Docker host](#portability). Renovate
@@ -15,14 +15,15 @@ names one exact Go release, which Go downloads the first time it runs; every
 release. Docker is needed only to build the image and run `make ci` in full,
 and Python with Playwright only to run the browser check.
 
-- Run the app with `make run` and open `http://127.0.0.1:8080/`. To change
-  the home page description, edit `internal/web/templates/home.html`.
-  The app embeds its templates, so press `Ctrl+C` in the terminal, run
-  `make run` again and refresh the page.
-- Open `http://127.0.0.1:8080/dev/identity` and choose who you are signed in as.
-  Enter the roles that person holds in the app, separated by commas, such as
-  `user` or `user,admin`. This stand-in for the sign-in service exists only
-  in the local build.
+- Run `make run`. Open `http://127.0.0.1:8080/dev/identity` and choose
+  a fictional person with the `user` role. The local build lets you try
+  different roles. Separate them with commas, as in `user,admin`.
+- Open the shared notes and save a note. Return to `/dev/identity`,
+  choose another person with the same role and check that they can
+  read it. The app records no author.
+- When you adapt the notes, change the description here and in
+  `internal/web/templates/home.html`. The app embeds its templates.
+  Press `Ctrl+C` in the terminal, run `make run` again and refresh the page.
 - If you work with an AI assistant such as Claude Code, ask it to read
   `AGENTS.md` first; the rules there are the ones CI enforces.
   `docs/RECIPES.md` has worked examples of the usual changes, and
@@ -72,15 +73,20 @@ organisation, ask the platform owner to add it to the update bot.
 
 ## Deploying
 
-If you started with `--offline`, keep the trial on your computer. Set up
-a fresh copy of [Gas](https://github.com/backbar-dev/gas) without `--offline`
-using your repository and approver. Commit its setup and record `BASE`
-again in that repository. Review the changes since the trial’s
-setup commit and bring across the features, tests and design decisions you
-want to keep. Use the new module path in imports and review any changes to
-`backbar.yaml` with the app owner. Keep the new copy’s repository settings,
-approver and deployment files. Leave trial data behind. Run `make generate`
-and `make ci`, then repeat the task you tried locally.
+If you started with `--offline`, keep the trial and its data on your
+computer. On [Gas](https://github.com/backbar-dev/gas), choose **Use this
+template** and create your own repository. Clone it into a separate folder.
+
+In the new folder, run `BASE=$(git rev-parse HEAD)`, then `scripts/init.sh`
+without `--offline`. Name the person who will approve changes.
+[Check the setup](docs/RECIPES.md#changing-the-data-an-app-stores),
+commit it and run `BASE=$(git rev-parse HEAD)` again.
+
+Review your changes since the trial’s setup commit. Bring across the
+features, tests and design decisions you want to keep. Use the new module
+path in imports and review changes to `backbar.yaml` with the app owner.
+Keep the new repository’s settings, approver and deployment files.
+Run `make generate` and `make ci`, then repeat the task you tried locally.
 
 When checks pass on `main`, CI publishes the image.
 

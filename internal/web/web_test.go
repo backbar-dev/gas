@@ -86,7 +86,7 @@ func TestPagesRender(t *testing.T) {
 		status             int
 		contains           string
 	}{
-		{"/", "", "", 200, "Sign in to see the shared notes"},
+		{"/", "", "", 200, `href="/notes"`},
 		{"/privacy", "", "", 200, "holds no personal information"},
 		{"/notes", "ann@example.org", "user", 200, "No notes have been saved yet."},
 		{"/notes", "", "", 401, "Sign-in is required"},
