@@ -9,9 +9,10 @@ KIT_VERSION := $(shell go list -m -f '{{.Version}}' $(KIT))
 # is the one in the server bundle's .env.example, unless TIME_ZONE is set.
 PORT ?= 8080
 run:
-	DEV_DB=$${DEV_DB:-./data/dev.db}; mkdir -p ./data; \
-	LISTEN_ADDR=127.0.0.1:$(PORT) PUBLIC_URL=http://127.0.0.1:$(PORT) SQLITE_PATH=$$DEV_DB \
-	SNAPSHOT_PATH=./data/snapshot/dev.db EMAIL_BACKEND=log MAIL_FROM='Dev <dev@example.org>' \
+	DEV_DB=$${DEV_DB:-./data/dev.db}; \
+	dir=$$(dirname "$$DEV_DB") && mkdir -p "$$dir" || exit 1; \
+	LISTEN_ADDR=127.0.0.1:$(PORT) PUBLIC_URL=http://127.0.0.1:$(PORT) SQLITE_PATH="$$DEV_DB" \
+	SNAPSHOT_PATH="$$dir/snapshot/$${DEV_DB##*/}" EMAIL_BACKEND=log MAIL_FROM='Dev <dev@example.org>' \
 	TIME_ZONE=$${TIME_ZONE:-$$(sed -n 's/^TIME_ZONE=//p' deploy/apps/starterapp/.env.example)} \
 	go run -tags dev ./cmd/server
 
