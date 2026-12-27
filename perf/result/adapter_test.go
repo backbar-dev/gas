@@ -1,13 +1,7 @@
 package main
 
-// The adapter between the contract tests in decide_test.go and the API of
-// perf/result. It is the only test file that names that API, so that the
-// contract tests stay the same if the API changes: when the facts layout or
-// a name below differs from the package, edit this file and nothing else.
-//
-// The API, as the builder described it: perf.sh writes a facts directory,
-// Build(dir) decides the outcome and returns the Record, Write(path, rec)
-// writes result.json, and ExitCode(outcome) maps an outcome to 0-3.
+// Keep the file layout here so the contract tests in decide_test.go can
+// describe each run independently of the files scripts/perf.sh writes.
 //
 // summaryJSON builds k6's --summary-export file. k6 v1 still writes that
 // file in the legacy shape: each metric's values sit directly on the

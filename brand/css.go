@@ -135,8 +135,6 @@ func GenerateFrom(brandYAML []byte, packFS fs.FS) (Output, error) {
 }
 
 `)
-	// Apps are light only until a reworked dark mode is approved: the
-	// stylesheet carries no dark tokens, and a pack's dark block is not read.
 	b.WriteString(":root {\n  color-scheme: light;\n")
 	b.WriteString("  --brand-font-body: \"Atkinson Hyperlegible Next\", system-ui, -apple-system, \"Segoe UI\", sans-serif;\n")
 	fmt.Fprintf(&b, "  --brand-font-heading: %s;\n", heading)

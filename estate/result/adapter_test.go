@@ -1,38 +1,7 @@
 package main
 
-// The adapter between the contract tests in decide_test.go and estate/result.
-// It is the only test file that knows the facts layout and the record's key
-// names, so that when either differs from the package, this file changes
-// and the contract tests do not.
-//
-// The facts directory, as scripts/estate.sh would write it:
-//
-//	run.facts                  KEY=VALUE: started_at, finished_at, commit,
-//	                           dirty, mem_gib, docker_version, k6_version,
-//	                           image_caddy, image_interlock, image_app, box,
-//	                           box_memory_mib, box_cpus, dataset,
-//	                           dataset_size, dataset_seed, dataset_checksum,
-//	                           apps, auth_chain, auth_chain_reason, phases
-//	                           (space-separated, in order), fit (the N tried,
-//	                           in order, for estate-fit), and optionally
-//	                           skip=<reason>, inconclusive=<reason> or
-//	                           interrupted=<reason>
-//	phase.<p>.facts            k6_exit, box_memory_current_mib and
-//	                           box_working_set_mib (idle),
-//	                           box_memory_peak_mib (the box's lifetime peak,
-//	                           for information), box_working_set_peak_mib
-//	                           and box_working_set_samples (the phase's own
-//	                           samples of memory.current - inactive_file),
-//	                           box_oom_kill (the phase's rise in the box's
-//	                           memory.events oom_kill) (mixed, noisy),
-//	                           container_memory_mib.<name>, oom_kill.<name>,
-//	                           box_oom_killed=true, inconclusive=<reason>
-//	phase.<p>.summary.json     k6's --summary-export (mixed, noisy)
-//
-// For estate-fit the mixed phase for N apps is phase "mixed.<N>".
-//
-// Build(dir) decides the record, Write(path, rec) writes it, and
-// ExitCode(outcome) maps an outcome to 0-3, as in perf/result.
+// Keep the facts layout here so the contract tests in decide_test.go can
+// describe each run independently of the files scripts/estate.sh writes.
 
 import (
 	"encoding/json"
