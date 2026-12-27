@@ -11,6 +11,13 @@ document.addEventListener("alpine:init", () => {
     get menuClass() { return this.open ? "is-open" : ""; },
   }));
 
+  // A successful HTTP status alone does not confirm a save. An empty
+  // reply leaves the original target in place or removes it.
+  function updatedNotes({ target }) {
+    const list = document.getElementById("note-list");
+    return list && list !== target;
+  }
+
   // A lost reply can follow a successful insert. Read the list without
   // sending the draft, even in the query string. Never replay the POST.
   function checkNotes(form, box, status, submitted) {
@@ -111,6 +118,13 @@ document.addEventListener("alpine:init", () => {
       const form = this.$el;
       const post = form.getAttribute("hx-post");
       if (form.matches("form") && post && post === form.getAttribute("action")) {
+        const notes = post === "/notes" && form.getAttribute("hx-target") === "#note-list" && box;
+        if (notes) {
+          // Accept only a top-level list. A whole page after a redirect
+          // can contain an older list nested inside the page.
+          form.setAttribute("hx-select", "#note-list:not(* *)");
+          form.setAttribute("hx-swap", "outerHTML ignoreTitle:true");
+        }
         const status = document.createElement("div");
         status.setAttribute("role", "status");
         form.append(status);
@@ -125,12 +139,17 @@ document.addEventListener("alpine:init", () => {
         form.addEventListener("htmx:afterRequest", event => {
           if (!ownPost(event)) return;
           const { xhr } = event.detail;
-          if (xhr.status > 0 && xhr.status < 500) return;
+          if (notes) {
+            // Both a save and a validation error bring back a new list.
+            if (updatedNotes(event.detail)) return;
+            // An empty selection may have removed the target for the check.
+            if (!document.getElementById("note-list")) form.after(event.detail.target);
+          } else if (xhr.status > 0 && xhr.status < 500) return;
           const delay = xhr.status === 503 ? xhr.getResponseHeader("Retry-After") : null;
           // A planned pause supplies a numeric wait of up to one hour.
           const seconds = Number(delay);
           if (!/^[0-9]+$/.test(delay) || seconds > 3600) {
-            if (post === "/notes" && form.getAttribute("hx-target") === "#note-list" && box) {
+            if (notes) {
               const sent = event.detail.requestConfig?.formData;
               checkNotes(form, box, status, sent?.get(this.field));
             }
@@ -156,6 +175,7 @@ document.addEventListener("alpine:init", () => {
     },
     clear(event) {
       // Leave a newer draft in place when an earlier save completes.
+      if (event.detail?.target?.id === "note-list" && !updatedNotes(event.detail)) return;
       const sent = event.detail?.requestConfig?.formData;
       if (event.detail?.elt === this.$el && event.detail.successful &&
           sent?.get(this.field) === this.text) {
