@@ -144,6 +144,26 @@ document.addEventListener("alpine:init", () => {
             if (updatedNotes(event.detail)) return;
             // An empty selection may have removed the target for the check.
             if (!document.getElementById("note-list")) form.after(event.detail.target);
+            // A refusal from the POST itself leaves the draft editable. A
+            // redirected response cannot tell us whether the note was saved.
+            if (xhr.responseURL === form.action && [401, 403, 413].includes(xhr.status)) {
+              const detail = document.createElement("span");
+              status.className = "field-error";
+              status.replaceChildren(detail);
+              if (xhr.status === 401) {
+                const link = document.createElement("a");
+                link.href = post;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "Sign in again in a new tab";
+                detail.append(link, ", then save your note here.");
+              } else {
+                detail.textContent = xhr.status === 413
+                  ? "This note is too large. Shorten it and save again."
+                  : "You can’t save this note. Copy your draft before leaving.";
+              }
+              return;
+            }
           } else if (xhr.status > 0 && xhr.status < 500) return;
           const delay = xhr.status === 503 ? xhr.getResponseHeader("Retry-After") : null;
           // A planned pause supplies a numeric wait of up to one hour.
