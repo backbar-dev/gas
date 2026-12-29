@@ -37,10 +37,12 @@ WIDTHS = [1280, 390]
 
 def sign_in(page, identity):
     email, roles = identity.split("|")
-    page.goto(BASE + "/dev/identity")
+    form_url = BASE + "/dev/identity"
+    page.goto(form_url)
     page.fill("input[name=email]", email)
     page.fill("input[name=roles]", roles)
     page.click("form button")
+    page.wait_for_url(lambda url: url != form_url)
 
 
 def has_notes(browser, problems):
@@ -48,7 +50,6 @@ def has_notes(browser, problems):
     ctx = browser.new_context(viewport={"width": 320, "height": 800}, java_script_enabled=False)
     page = ctx.new_page()
     sign_in(page, "staff@example.org|user")
-    page.wait_for_load_state("networkidle")
     resp = page.goto(BASE + "/notes")
     if resp is not None and resp.status == 200:
         current = page.locator('nav a[href="/notes"][aria-current="page"]:visible')
@@ -103,13 +104,13 @@ def main():
                 page = ctx.new_page()
                 if identity:
                     sign_in(page, identity)
-                    page.wait_for_load_state("networkidle")
                 seen = []
                 page.on("console", lambda m: seen.append(f"console {m.type}: {m.text}") if m.type in ("error", "warning") else None)
                 page.on("pageerror", lambda e: seen.append(f"page error: {e}"))
                 page.on("requestfailed", lambda r: seen.append(f"request failed: {r.url} ({r.failure})"))
                 resp = page.goto(BASE + path)
-                page.wait_for_load_state("networkidle")
+                # For pages that load more content, wait for the result before measuring.
+                page.evaluate("document.fonts.ready")
                 want = REFUSED.get((path, identity), 200)
                 if resp is None or resp.status != want:
                     seen.append(f"status {resp.status if resp else 'none'}")
@@ -150,7 +151,7 @@ def check_wide_table(browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 900})
     page = ctx.new_page()
     page.goto(BASE + "/elements")
-    page.wait_for_load_state("networkidle")
+    page.evaluate("document.fonts.ready")
     widened = page.evaluate(
         """() => {
             const table = document.querySelector('.table-wrap table');
@@ -261,7 +262,6 @@ def check_notes_form(browser):
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     sign_in(page, "staff@example.org|user")
-    page.wait_for_load_state("networkidle")
     page.goto(BASE + "/notes")
     problems += check_note_navigation(page)
     page.fill("#note-body", "Hello")
