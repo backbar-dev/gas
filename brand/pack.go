@@ -155,9 +155,7 @@ func readPackInfo(fsys fs.FS) (brands.Info, error) {
 	return contract.ReadInfo(b)
 }
 
-// packCSS reads the light block of the pack's brand.css. The pack's dark
-// block is not read, because apps are light only until a reworked dark mode
-// is approved.
+// packCSS reads only the light block of a version 1 pack's brand.css.
 func packCSS(fsys fs.FS) (map[string]string, error) {
 	b, err := fs.ReadFile(fsys, "brand.css")
 	if err != nil {

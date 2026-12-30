@@ -27,9 +27,8 @@ func packYAML(name string) []byte {
 	return []byte("pack:\n  name: " + name + "\n  module: " + KitModule + "\n  version: v0.2.0\n")
 }
 
-// Every pack in the kit must generate a readable theme, with its heading
-// font and the font's licence copied, and a header band whose text reaches
-// 4.5:1 in both modes. An organisation's own pack passes the same contract.
+// Version 1 packs must keep text readable and copy any heading font
+// together with its licence.
 func TestEveryPackGenerates(t *testing.T) {
 	for _, name := range brands.Names() {
 		packFS := kitPack(t, name)
@@ -54,8 +53,6 @@ func TestEveryPackGenerates(t *testing.T) {
 			}
 		}
 		css := string(out.CSS)
-		// Apps are light only: the pack's dark colours must not reach the
-		// app's stylesheet.
 		if strings.Contains(css, "prefers-color-scheme") || !strings.Contains(css, "color-scheme: light;") {
 			t.Errorf("%s: brand.css is not light only", name)
 		}

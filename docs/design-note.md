@@ -1,21 +1,10 @@
 # Go app template: design note
 
-Approved 2026-11-03, after an independent security review. The template has
-since been built, and this note remains as the record of that approval, so
-the template and its documents describe what exists today.
+Approved 2026-11-03 after an independent security review.
 
 ## Purpose
 
-The template gives anyone, including someone building with an LLM, a new web
-app that already meets the platform's rules: it signs people in through the
-gateway, passes the container and image checks, publishes its design docs and
-deploys into a server repo without changes. Safety comes from the structure of
-the code and from CI, not from the author reading guidance.
-
-The template is taken from the most complete of the earlier Go apps, and
-improves on it where we would now do things
-differently. It is for new apps only; moving the existing apps across is a
-separate project.
+Gas gives a new app the platform’s safeguards through its code and checks.
 
 ## The three pieces
 
@@ -52,36 +41,13 @@ source and revision labels, a build provenance attestation and an SBOM.
 
 ## The template skeleton
 
-```
-cmd/server/main.go          wiring only: config, store, routes, start
-internal/config/            env → typed config; refuses to start if a required value is missing
-internal/store/             SQLite access, one file per concern
-internal/store/migrations/  numbered SQL files, never edited once merged
-internal/web/               handlers, one file per area of the site
-internal/web/templates/     html/template pages and partials (_*.html)
-internal/web/static/        app.css, js/app.js (Alpine components), vendored js/
-brand/                      the branding slots (see below)
-backbar.yaml                    the app's manifest: name, access, data class, connections
-deploy/apps/<name>/         docker-compose.yml, <name>.caddy, .env.example, backup.env.example
-design-docs/                _index.md and pages that meet the docs-site contract
-docs/                       CONVENTIONS.md, COPY.md (writing voice for UI copy)
-CLAUDE.md, AGENTS.md        the rules, written for an assistant to follow
-scripts/init.sh             renames everything in one pass and asks the setup questions
-Dockerfile, Makefile, renovate.json, .github/workflows/ci.yml
-```
+The README lists [the files in a new app](../README.md#what-you-get)
+and explains [how to set it up](../README.md#starting-an-app).
 
-`scripts/init.sh` asks for the app's name, its hostname, who may sign in, the
-brand preset and the data class, then renames the module path, the service,
-the Caddy snippet, the env file and the design-docs front matter. It finishes
-by running the tests, so a new app starts green. The script writes no
-secrets, changes nothing outside the repository and deletes itself once it
-has run.
-
-`make run` starts the app on 127.0.0.1 with a stand-in for the gateway, as
-an earlier app did with `/dev/identity`. The stand-in is compiled only
-under a `dev` build tag. The Dockerfile builds without that tag, so the
-stand-in's code is absent from every image, and CI confirms that the built
-image answers 404 on `/dev/*` and contains none of its symbols. Any
+`make run` starts the app on 127.0.0.1 with a stand-in for the gateway
+at `/dev/identity`. Only builds with the `dev` tag include the stand-in.
+The Dockerfile omits that tag. CI confirms that the built image answers
+404 on `/dev/*` and contains none of the stand-in's symbols. Any
 `DEV_AUTH` value in a compose file or `.env.example` fails CI.
 
 ### Front-end libraries
@@ -103,19 +69,16 @@ inline event handlers.
 
 ## The kit
 
-The kit stays small. Each package exists because at least two of the current
-apps already do the same thing by hand.
-
-| Package | Provides | Drawn from |
-|---|---|---|
-| `gateway` | Reads `Remote-Email`, `Remote-User` and `Remote-Roles` into an `Identity` on gated routes only | every gated app |
-| `router` | Route registration in which every route declares its access level; refuses access by default | new |
-| `secure` | Security headers, CSP with per-response nonce, same-origin check on writes, body limit, `no-store` on signed-in pages | an earlier app's security middleware |
-| `assets` | `asset()` content-hash URLs and immutable caching | three earlier apps |
-| `sqlitex` | Open with WAL, foreign keys and busy timeout; embedded migrations; `Snapshot` by `VACUUM INTO` on its own connection; integrity check | two earlier apps' stores and a self-healing cache |
-| `serve` | Graceful shutdown, JSON logging to stdout, `-healthcheck` flag, `/healthz` | every Go app |
-| `mail` | One sending interface with SMTP and log back ends | two earlier apps |
-| `egress` | An HTTP client that reaches only the hosts declared in `backbar.yaml`, with timeouts and redacted logging | new |
+| Package | Provides |
+|---|---|
+| `gateway` | Reads `Remote-Email`, `Remote-User` and `Remote-Roles` into an `Identity` on gated routes only |
+| `router` | Route registration in which every route declares its access level; refuses access by default |
+| `secure` | Security headers, CSP with per-response nonce, same-origin check on writes, body limit, `no-store` on signed-in pages |
+| `assets` | `asset()` content-hash URLs and immutable caching |
+| `sqlitex` | Open with WAL, foreign keys and busy timeout; embedded migrations; `Snapshot` by `VACUUM INTO` on its own connection; integrity check |
+| `serve` | Graceful shutdown, JSON logging to stdout, `-healthcheck` flag, `/healthz` |
+| `mail` | One sending interface with SMTP and log back ends |
+| `egress` | An HTTP client that reaches only the hosts declared in `backbar.yaml`, with timeouts and redacted logging |
 
 The `router` package is where most of the safety lies. Each access level
 maps to exactly one Caddy guard, and there are no others.
@@ -145,21 +108,11 @@ reaches the container.
 
 ## Branding slots
 
-Branding lives in `brand/`, and the rest of the app reads it from there.
-
-| Slot | File | Used for |
-|---|---|---|
-| Names | `brand/brand.yaml`: app name, short name, organisation, contact address | Page titles, footer, email sender name, design-docs front matter |
-| Palette | `brand/brand.yaml`: five colours, and the lead colour | `brand/brand.css`, generated by `make generate` (see docs/DESIGN.md) |
-| Logo | `brand/logo.svg` | Header |
-| Icon | `brand/icon.svg`, `icon-32.png`, `icon-180.png` | Favicon and home-screen icon |
-| Colours and type | `brand/brand.css`: generated from the palette, never edited by hand | Every page |
-| Fonts | `brand/fonts/*.woff2`: Unbounded and Atkinson Hyperlegible Next | Self-hosted, since the CSP allows fonts only from the app |
-
-The template ships a default palette and mark, with every slot filled, so an app
-that is never branded still builds and deploys. Every brand file goes through
-`asset()`, so a changed logo reaches users at once. A file left out of
-`brand/` falls back to the default.
+[Design](DESIGN.md) covers the app’s own palette and shared packs.
+The [brand settings](../brand/brand.yaml) hold the organisation and
+contact address. The app title comes from [backbar.yaml](../backbar.yaml).
+The header uses `brand/logo.svg`. The browser and home screen use
+`brand/icon.svg`, `brand/icon-32.png` and `brand/icon-180.png`.
 
 ## Connections
 
@@ -341,9 +294,3 @@ four that changed the design on the same day.
 | Renovate on the kit and the workflow | Automerge off for the reusable workflow and for minor and major kit releases; patch releases merge on their own |
 | Inline styles | No `'unsafe-inline'` in `style-src`; templates set positions and colours through classes or CSS custom properties set from `app.js` |
 | A banner on `health` prototypes | Shown on every page until the attestation exists, stating that the prototype must not hold real sensitive information; it blocks nothing |
-
-## Not in the first version
-
-Postgres, job queues beyond an in-process scheduler, receiving email, S3 file
-storage, third-party OAuth and moving the existing apps. Each can follow once
-an app needs it, as a kit package and a template recipe.

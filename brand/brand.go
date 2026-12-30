@@ -48,8 +48,7 @@ type Info struct {
 	Palette Palette `yaml:"palette"`
 	// Lead (1 to 5) names the palette colour the app leads with.
 	Lead int `yaml:"lead"`
-	// DarkMode is accepted so that an older brand.yaml still reads, and is
-	// not used: apps are light only until a reworked dark mode is approved.
+	// Set DarkMode to false to keep a version 2 pack light.
 	DarkMode *bool `yaml:"dark_mode"`
 	// Pack names an organisation's shared brand pack. When its name is set,
 	// the pack decides the palette, the heading font and the header band,

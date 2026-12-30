@@ -11,8 +11,7 @@ import (
 // colour has a role: the lead colour is the app's main colour, the next is
 // the highlight, and the other three are accents. A colour that carries
 // text is darkened a step at a time until its text reaches 4.5:1, and the
-// generator says which colours it changed. Apps are light only until a
-// reworked dark mode is approved.
+// generator says which colours it changed.
 
 // MinText is the contrast every text colour must reach against its
 // background (WCAG 2.2 AA for body text).
@@ -117,8 +116,6 @@ type Token struct{ Name, Value string }
 
 // Theme is the result of deriving the tokens from a palette.
 type Theme struct {
-	// Light is the only theme: apps are light only until a reworked dark
-	// mode is approved.
 	Light []Token
 	// Notes say which colours were changed to keep text readable.
 	Notes []string
