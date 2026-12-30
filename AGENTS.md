@@ -104,7 +104,9 @@ The [Backbar charter](https://github.com/backbar-dev/machine/blob/main/docs/char
   error when the app has role routes but none needs the user role. In the
   starter, the notes pages are that route. When you remove them, give the
   app's main page for signed-in people `Role("user")`, rather than adding a
-  page only for this purpose.
+  page only for this purpose. In the same change, point `ReadyPage` in
+  `cmd/server/main.go` at the replacement page. It must open on an empty
+  database without a redirect, a write or a call to another service.
 - Who holds each role is decided on the sign-in service's admin pages: for
   example, the user role for everyone at one organisation's domain, and the
   admin role for named people. Never store a list of a role's holders in the

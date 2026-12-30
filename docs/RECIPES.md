@@ -317,6 +317,10 @@ SQL so the previous release and its tests can still use the table.
 
 1. In `internal/web/server.go`, delete the two `/notes` routes, and make sure
    another route still uses `access.Role("user")`, as `AGENTS.md` requires.
+   In `cmd/server/main.go`, change `ReadyPage("/notes")` to use the new
+   signed-in page in the same release. Choose a GET that opens even when
+   there are no records. It must read only local data and return 200
+   without redirecting. The app checks the page before it reports ready.
    Delete the notes handlers from `internal/web/handlers.go`, and the
    templates `notes.html` and `_note_list.html`. Keep `renderPartial` in
    `render.go` for the app's own htmx responses.
