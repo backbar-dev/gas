@@ -16,14 +16,14 @@ page sets out what each of you does.
    say what it holds and for how long.
 3. **Check `backbar.yaml`.** The data class must be honest, and every outside
    service the app talks to must be listed.
-4. **Check who can pull the image.** Run `make image-access`. An image
-   from a public repository is public, and the server pulls it without
-   signing in. An image from a private repository is private: the server
-   must be signed in to GHCR with a token that can read it, as "A private
-   image" below describes, and the platform owner's account needs read
-   access to the package (on GitHub: Packages, then the image, then Package
-   settings) so that the server's update bot can see new builds. An image
-   in the same organisation as the server's token needs no extra access.
+4. **Check who can pull the image.** After CI publishes the image, run
+   `make image-access`. It checks whether the server can pull the `main` tag
+   without signing in. On GitHub, a [container image](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+   can be private even when its repository is public.
+
+   If access is uncertain, check that CI published the tag and look at
+   the package settings on GitHub. For [a private image](#a-private-image),
+   the server and the platform owner's update bot both need read access.
 5. **Hand over the declaration.** Give the platform owner the reviewed
    `backbar.yaml` and the image reference pinned by digest. Confirm the app's
    address, the names of its settings and who needs each role. Keep credentials
@@ -35,7 +35,8 @@ Use the Machine checkout pinned at `scaffold/` in the server repo.
 `scaffold/docs/04-server-repo.md` describes how to add a copy, and
 `scaffold/docs/16-working-on-a-server.md` covers settings and one-off commands.
 
-Gateway deployments require contract 6. By default,
+Keep the gateway and its matching Caddy guards together. Both guard
+contracts 6 and 7 support the app's sign-out route. By default,
 **Sign out** sends a POST to `/_backbar/sign-out` on the app's own address.
 The [standalone profile](STANDALONE.md) keeps Authelia's sign-out link.
 
@@ -68,9 +69,7 @@ The [standalone profile](STANDALONE.md) keeps Authelia's sign-out link.
 
 The server pulls each image when it deploys. For a private image it must
 already be signed in to GHCR, or the deploy fails with "unauthorized".
-`make image-access` in the app's repository says whether the image is
-private. The sign-in is made once per server and covers every private image
-the token can read.
+The server signs in once for all the private images that its token can read.
 
 1. Create a classic GitHub token with only the `read:packages` scope (GHCR
    does not accept fine-grained tokens), from an account that can read the
