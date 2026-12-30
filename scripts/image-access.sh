@@ -24,22 +24,24 @@ token="$(curl -fsS "https://ghcr.io/token?scope=repository:${image}:pull" 2>/dev
 code="$(curl -s -o /dev/null -w '%{http_code}' -I \
   -H "Authorization: Bearer ${token}" \
   -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
-  "https://ghcr.io/v2/${image}/manifests/main")"
+  "https://ghcr.io/v2/${image}/manifests/main")" || {
+  status=$?
+  echo "Could not reach GHCR to check ghcr.io/${image}:main (curl exit ${status}). Check your connection and try again." >&2
+  exit "$status"
+}
 
 if [[ "$code" == 200 ]]; then
   echo "ghcr.io/${image}:main is public. A server pulls it without signing in."
   exit 0
 fi
-if [[ -n "$token" && "$code" == 404 ]]; then
-  echo "ghcr.io/${image} is public, but has no main tag yet. CI publishes it on the first push to main that passes."
-  exit 1
-fi
-cat <<MSG
-ghcr.io/${image}:main cannot be pulled without signing in (HTTP ${code}). The image
-is private, or CI has not published it yet. If CI on main has passed, the image is
-private, and the server must be signed in to GHCR before the first deploy, or the
-deploy fails with "unauthorized". docs/DEPLOYING.md, "A private image", gives the
-steps. The server repo's CI also needs a GHCR_READ_TOKEN repository secret to
-check the image's provenance.
-MSG
+echo "GHCR did not confirm public access to ghcr.io/${image}:main (HTTP ${code})."
+case "$code" in
+  401|403|404)
+    echo "Check that CI published the main tag and check the package visibility on GitHub."
+    echo "If the image is private, follow 'A private image' in docs/DEPLOYING.md."
+    ;;
+  *)
+    echo "Try again later. If the problem continues, check the status of GitHub Packages."
+    ;;
+esac
 exit 1
