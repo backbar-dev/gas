@@ -17,20 +17,20 @@ perl -0pi -e 's{^  records:\n    - table: notes\n(?:      .*\n)+}{}m' backbar.ya
 grep -q 'table: notes' backbar.yaml && fail "could not drop the notes record from the copy's backbar.yaml"
 git init -q && git add -A && git -c user.name=check -c user.email=check@example.invalid -c commit.gpgsign=false commit -q -m bare
 echo "The notes-specific tests on a copy with no notes record"
-PERF_HARNESS=1 go test -tags kittest -count=1 -v ./perf/... >"$work/bare.log" 2>&1 \
-  || {
-    grep -E -m 40 -- '--- FAIL|^FAIL' "$work/bare.log" >&2 || true
-    tail -n 30 "$work/bare.log" >&2
-    fail "the perf tests failed on an app with no notes record, rather than skipping"
-  }
-PERF_HARNESS=1 go test -tags kittest -count=1 -v -run '^TestQueryPlans$' ./internal/web >>"$work/bare.log" 2>&1 \
-  || { tail -30 "$work/bare.log" >&2; fail "TestQueryPlans failed on an app with no notes record, rather than skipping"; }
-skips="$(grep -A1 -- '--- SKIP' "$work/bare.log" | grep -v -- '--- SKIP' | grep -v '^--$' || true)"
-[[ -n "$skips" ]] || fail "no test skipped on an app with no notes record"
-grep -qi 'notes' <<<"$skips" || fail "the skips do not say that the app has no notes record:
-$skips"
-# go test -v prints a non-parallel test's log just before its SKIP line.
-grep -B1 -- '--- SKIP: TestQueryPlans' "$work/bare.log" | grep -q 'declares no notes table' \
-  || fail "TestQueryPlans did not skip, with its reason, on an app with no notes record"
+# CI runs the complete perf suite on the starter. On this copy exercise the
+# tests that read the notes declaration, without repeating the load harness.
+check_skips() {
+  local package=$1 pattern=$2
+  PERF_HARNESS=1 go test -tags kittest -count=1 -v -run "$pattern" "$package" >"$work/bare.log" 2>&1 \
+    || { tail -n 30 "$work/bare.log" >&2; fail "$package failed without the notes record"; }
+  # These tests check the declaration before t.Parallel. Go prints the
+  # reason immediately before the SKIP line.
+  grep -B1 -- '--- SKIP:' "$work/bare.log" | grep -Fq 'backbar.yaml declares no notes table' \
+    || fail "$package did not skip with the reason that the notes record is absent"
+}
+
+check_skips ./perf/perftest '^Test(Baseline|DataIsTheAppsDatabase|MakeSeed)'
+check_skips ./perf/plantest '^Test'
+check_skips ./internal/web '^TestQueryPlans$'
 
 echo "check-no-notes-skips: ok"

@@ -14,7 +14,9 @@ on:
 permissions: {}
 
 jobs:
+  # App CI already requires all four checks before publishing on main.
   brand-arch:
+    if: github.event_name != 'push'
     # brand.css must come out the same on every architecture: authors
     # generate it on arm64 Macs and CI checks it on amd64 (brand/palette.go).
     name: Brand colours on ${{ matrix.runner }}
@@ -83,6 +85,7 @@ jobs:
         run: testdata/check-ci-plumbing.sh
 
   standalone:
+    if: github.event_name != 'push'
     name: The standalone profile works without the platform
     runs-on: ubuntu-latest
     permissions:
@@ -100,6 +103,7 @@ jobs:
         run: scripts/standalone-check.sh app:ci
 
   browser:
+    if: github.event_name != 'push'
     name: Pages work in a browser under the CSP
     runs-on: ubuntu-latest
     permissions:
