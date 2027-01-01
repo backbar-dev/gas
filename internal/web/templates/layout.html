@@ -14,7 +14,10 @@
 <link rel="stylesheet" href="{{brand "brand.css"}}">
 {{if not .Site.Native}}<link rel="stylesheet" href="{{asset "app.css"}}">{{else}}<link rel="stylesheet" href="{{asset "native.min.css"}}">
 <script src="{{asset "js/native.js"}}" defer></script>{{end}}
-{{block "page-scripts" .}}{{template "app-scripts" .}}{{end}}
+<script src="{{asset "js/app.js"}}" defer></script>
+<script src="{{asset "js/ux.js"}}" defer></script>
+<script src="{{asset "js/vendor/htmx.min.js"}}" defer></script>
+<script src="{{asset "js/vendor/alpine-csp.min.js"}}" defer></script>
 </head>
 <body class="layout{{if .Site.Pack}} layout--pack{{end}}{{if .Site.Native}} native{{end}}"{{if .Site.Native}} data-material="{{.Site.Material}}" data-nav="{{.Site.Navigation}}" data-texture="{{.Site.Texture}}" data-states="{{.Site.States}}" data-masthead="{{.Site.Masthead}}"{{end}}>
 {{if .Site.HealthUnattested}}
@@ -55,7 +58,7 @@
 {{template "content" .}}
 </main>
 <footer class="footer">
-  {{block "footer-help" .}}<p>{{.Site.Organisation}}. For help, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
+  <p>{{.Site.Organisation}}. For help, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>
   <p><a href="/privacy">Privacy</a></p>
 </footer>
 </body>
@@ -64,8 +67,3 @@
 {{define "sign-out"}}<form method="post" action="{{.SignOutURL}}">
   <button type="submit" class="button">{{if .Native}}<svg class="i" aria-hidden="true"><use href="{{asset "icons.svg"}}#i-log-out"/></svg>{{end}}Sign out</button>
 </form>{{end}}
-
-{{define "app-scripts"}}<script src="{{asset "js/app.js"}}" defer></script>
-<script src="{{asset "js/ux.js"}}" defer></script>
-<script src="{{asset "js/vendor/htmx.min.js"}}" defer></script>
-<script src="{{asset "js/vendor/alpine-csp.min.js"}}" defer></script>{{end}}

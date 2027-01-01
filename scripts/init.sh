@@ -252,10 +252,6 @@ rm -rf docs/design-note.md template-docs .github/workflows/template-selftest.yml
 # palette, render as before: tests of the template's own output, not the app's.
 rm -rf brand/v1_golden_test.go brand/golden_cases_test.go brand/testdata/v1 internal/web/v1_golden_test.go internal/web/testdata/v1
 
-# Only the template hosts the public demo. Keep the ordinary page blocks
-# and any edits to their contents when turning the template into an app.
-rm -f internal/web/public_starter.go internal/web/public_starter_test.go internal/web/templates/hosted/starter.html
-
 # Every text file, excluding vendored code and images.
 files=()
 while IFS= read -r -d '' f; do files+=("$f"); done < <(
@@ -270,9 +266,6 @@ while IFS= read -r -d '' f; do files+=("$f"); done < <(
 # leaves every such address alone.
 perl -0pi -e '
   s{(?<!//)github\.com/backbar-dev/gas}{$ENV{MODULE}}g;
-  if ($ARGV eq "./internal/web/render.go") {
-    s{^\tpartials = withHostedStarter\(s, partials\)\n}{}m;
-  }
   s{starterapp_}{$ENV{PREFIX}_}g;
   s{starterapp}{$ENV{NAME}}g;
   # Give the new app a working example. Keep the template previews and
