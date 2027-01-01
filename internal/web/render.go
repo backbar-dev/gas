@@ -38,6 +38,7 @@ func parsePages(s *Server) (*pages, error) {
 			partials = append(partials, f)
 		}
 	}
+	partials = withHostedStarter(s, partials)
 	p := &pages{byName: map[string]*template.Template{}}
 	for _, f := range all {
 		base := path.Base(f)
@@ -60,13 +61,10 @@ func parsePages(s *Server) (*pages, error) {
 
 // view is what every page receives.
 type view struct {
-	// PublicStarter changes the copy on the hosted example only.
-	// Use the configured origin so a request header cannot select it.
-	PublicStarter bool
-	Site          Site
-	Identity      gateway.Identity
-	SignedIn      bool
-	Nonce         string
+	Site     Site
+	Identity gateway.Identity
+	SignedIn bool
+	Nonce    string
 	// Path is the request's path, so the menu can mark the current page.
 	Path  string
 	Title string
@@ -75,8 +73,7 @@ type view struct {
 
 func (s *Server) newView(r *http.Request, title string, data any) view {
 	id, ok := gateway.From(r.Context())
-	demo := s.cfg.PublicURL == "https://starterapp.backbar.run" && s.site.ContactEmail == "contact@example.org"
-	return view{PublicStarter: demo, Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
+	return view{Site: s.site, Identity: id, SignedIn: ok, Nonce: secure.Nonce(r.Context()), Path: r.URL.Path, Title: title, Data: data}
 }
 
 // render writes a whole page through layout.html.

@@ -129,6 +129,8 @@ if grep -Eq 'git remote add|gh secret set|make image-access' "$work/init.log"; t
 fi
 
 for project in "$app" "$work/operator"; do
+  [[ ! -e "$project/internal/web/public_starter_test.go" && ! -e "$project/internal/web/public_starter.go" &&
+     ! -e "$project/internal/web/templates/hosted/starter.html" ]] || fail "the new app inherited the hosted starter example"
   grep -Fq 'href="/notes">Open the shared notes' "$project/internal/web/templates/home.html" \
     || fail "the public home page must describe the same action before and after sign-in"
   if grep -Eq 'Replace this page|docs/RECIPES[.]md' "$project"/internal/web/templates/{home,notes}.html; then

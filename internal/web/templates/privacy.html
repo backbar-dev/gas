@@ -13,5 +13,5 @@
 <h2>How long it is kept</h2>
 <p>State how long each kind of information is kept, including in backups, and how a person can ask for their information to be corrected or deleted.</p>
 {{end}}
-{{if .PublicStarter}}<p><a href="/">Back to shared notes</a></p>{{else}}<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
+{{block "privacy-help" .}}<p>If you have a question about your information, you can contact <a href="mailto:{{.Site.ContactEmail}}">{{.Site.ContactEmail}}</a>.</p>{{end}}
 {{end}}

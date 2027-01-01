@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Shared <span class="hl">notes</span></h1>
-    <p class="lede">Everyone who can sign in can read every note here, and notes do not record who wrote them. {{if .PublicStarter}}The latest 50 notes appear here, newest first. Older notes stay saved.{{else}}The page shows how a shared list works; see docs/RECIPES.md for records that belong to one person.{{end}}</p>
+    <p class="lede">Everyone who can sign in can read every note here, and notes do not record who wrote them. {{block "notes-help" .}}The page shows how a shared list works; see docs/RECIPES.md for records that belong to one person.{{end}}</p>
   </div>
 </div>
 <form class="panel" method="post" action="/notes" hx-post="/notes" hx-target="#note-list" hx-swap="outerHTML"
