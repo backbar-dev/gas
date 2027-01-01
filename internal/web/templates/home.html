@@ -1,9 +1,15 @@
 {{define "content"}}
 <div class="page-head page-head--display">
   <div>
-    <h1>{{.Site.Title}}</h1>
+    {{if .PublicStarter}}<h1>Shared notes</h1>
+    <p class="lede">Only the team can read and write notes here. You can try the public apps at South Bay Sailing Club without an account.</p>
+    <p class="actions">
+      <a class="button button--primary" href="https://southbay.backbar.run/">Try the demo{{template "icon-arrow"}}</a>
+      <a class="button" href="/notes">Open team notes</a>
+    </p>
+    {{else}}<h1>{{.Site.Title}}</h1>
     <p class="lede">Replace this page with a short description of what the app helps people do.</p>
-    <p class="actions"><a class="button button--primary" href="/notes">Sign in to see the shared notes{{template "icon-arrow"}}</a></p>
+    <p class="actions"><a class="button button--primary" href="/notes">Sign in to see the shared notes{{template "icon-arrow"}}</a></p>{{end}}
   </div>
   {{template "shapes-wide" "shapes--large"}}
 </div>
