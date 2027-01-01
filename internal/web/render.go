@@ -38,7 +38,6 @@ func parsePages(s *Server) (*pages, error) {
 			partials = append(partials, f)
 		}
 	}
-	partials = withHostedStarter(s, partials)
 	p := &pages{byName: map[string]*template.Template{}}
 	for _, f := range all {
 		base := path.Base(f)
